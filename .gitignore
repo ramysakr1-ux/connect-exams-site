@@ -1,0 +1,7 @@
+.DS_Store
+# a paid test never belongs in this public project
+/tests/practice-*.html
+/tests/audio/
+/tests/img/practice/
+/tests/t[0-9]*/
+/tools/

@@ -1,0 +1,545 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8">
+<script>if(location.hostname.slice(-1)==='.')location.replace(location.href.replace(location.hostname,location.hostname.replace(/\.+$/,'')))</script>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Which test suits you? · Connect exams</title>
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Connect exams">
+<meta property="og:title" content="Find your test · Connect exams">
+<meta property="og:description" content="A few quick questions, then the test that suits you.">
+<meta property="og:url" content="https://exams.celtaconnect.com/chooser.html">
+<meta property="og:image" content="https://exams.celtaconnect.com/share-card.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<!-- The fonts never hold the page: the sheet loads as "print" and switches itself on, so the page paints in the system font first. -->
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Instrument+Sans:wght@400;500;600&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
+<style>
+:root{--ground:#EFF1F4;--card:#fff;--ink:#1f2a33;--dark:#1b2530;--soft:#4a5560;--muted:#5a6570;--line:#d6dbe2;--terra:#B9542C;--terra-d:#a2471f;--gold:#a8803f;--cream:#f7f1e6;
+ --sans:'Instrument Sans',system-ui,-apple-system,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;--serif:'Instrument Serif',Georgia,'Times New Roman',serif}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--ground);color:var(--ink);font-family:var(--sans);overflow-x:clip}
+a{color:inherit}
+.wrap{max-width:560px;margin:0 auto;min-height:100dvh;display:flex;flex-direction:column;padding:20px 20px 28px}
+.wrap.wide{max-width:820px}
+.wrap.wide.w3{max-width:1100px}
+header{display:flex;align-items:center;justify-content:space-between;min-height:34px;gap:12px}
+.lock{display:inline-flex;align-items:center;gap:10px;text-decoration:none;border-radius:6px}
+.lock:focus-visible{outline:2px solid var(--dark);outline-offset:4px}
+.lock .w{font-family:var(--serif);font-style:italic;font-size:26px;line-height:.85;letter-spacing:-.012em}
+.lock .r{width:1px;height:22px;background:var(--gold);opacity:.7}
+.lock .n{font-weight:600;font-size:8px;letter-spacing:.22em;text-transform:uppercase;color:#5c5243}
+.step{font-size:13px;color:var(--muted);white-space:nowrap}
+.bar{height:4px;background:var(--line);border-radius:2px;margin:14px 0 0;overflow:hidden}
+.bar i{display:block;height:100%;background:var(--dark);transition:width .25s}
+main{flex:1;display:flex;flex-direction:column;justify-content:center;padding:28px 0}
+main.top{justify-content:flex-start;padding-top:5vh}
+h1{font-family:var(--serif);font-weight:400;margin:0;font-size:44px;line-height:1.02}
+h1.q{font-size:30px;line-height:1.1;margin-bottom:10px}
+h1:focus{outline:none}
+p{line-height:1.55;margin:0}
+.lead{font-size:17px;line-height:1.55;color:var(--soft);margin-top:14px}
+.hint{font-size:15px;color:var(--soft);margin-bottom:20px}
+.hint.cue{margin:0 0 6px}
+.small{font-size:14px;color:var(--muted);margin-top:10px}
+.opts{display:flex;flex-direction:column;gap:10px}
+.opt,.tick{all:unset;box-sizing:border-box;display:flex;background:var(--card);border:1px solid var(--line);border-radius:12px;font-size:16px;cursor:pointer;transition:border-color .15s,transform .15s}
+.opt{justify-content:space-between;align-items:baseline;gap:12px;padding:15px 16px}
+.tick{align-items:center;gap:12px;padding:14px 16px}
+.opt:hover,.tick:hover{border-color:#aeb7c2;transform:translateY(-1px)}
+.opt:focus-visible,.tick:focus-visible{outline:2px solid var(--dark);outline-offset:2px}
+.opt .sub,.tick .sub{display:block;font-size:13px;color:var(--muted);margin-top:3px}
+.opt[aria-pressed=true]{border:2px solid var(--dark);background:var(--cream);padding:14px 15px}
+.opt .ch{font-size:12px;font-weight:600;color:var(--dark);white-space:nowrap}
+.tick .box{flex:none;width:22px;height:22px;border:2px solid #aeb7c2;border-radius:6px;display:grid;place-items:center}
+.tick[aria-checked=true]{border:2px solid var(--dark);background:var(--cream);padding:13px 15px}
+.tick[aria-checked=true] .box{background:var(--dark);border-color:var(--dark)}
+.tick[aria-checked=true] .box::after{content:"";width:6px;height:11px;border:solid #fff;border-width:0 2px 2px 0;transform:translateY(-1px) rotate(45deg)}
+.btn{all:unset;box-sizing:border-box;display:block;text-align:center;width:100%;border-radius:12px;padding:15px;font-size:16px;font-weight:500;cursor:pointer;background:var(--terra);color:#fff;text-decoration:none}
+.btn:hover{background:var(--terra-d)}
+.btn:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+.btn[disabled]{opacity:.45;cursor:default}
+.btn.ghost{background:transparent;color:var(--ink);border:1px solid #aeb7c2}
+.btn.ghost:hover{background:#fff}
+.back{all:unset;cursor:pointer;font-size:14px;color:var(--muted);padding:4px 0}
+.back:hover{color:var(--ink)}
+.back:focus-visible{outline:2px solid var(--dark);outline-offset:3px;border-radius:4px}
+.why-q{font-size:14px;line-height:1.5;color:var(--muted);margin-top:18px;padding-left:12px;border-left:3px solid var(--gold)}
+.rule{width:44px;height:3px;background:var(--gold);margin-bottom:16px}
+.result{font-size:44px;line-height:1.04}
+.cards{display:grid;gap:16px;margin-top:26px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:20px 18px;min-width:0}
+.status{display:inline-block;font-size:11px;font-weight:600;letter-spacing:.12em;text-transform:uppercase;color:var(--dark);background:var(--cream);border:1px solid #e3d6bf;border-radius:999px;padding:4px 10px}
+.card h2{font-family:var(--serif);font-weight:400;font-size:32px;line-height:1.05;margin:12px 0 4px}
+.card .ver{font-size:13px;color:var(--muted)}
+.card ul{margin:14px 0 0;padding-left:18px}
+.card li{font-size:16px;line-height:1.55;color:#33404b}
+.card li+li{margin-top:8px}
+.card .down{font-size:15px;line-height:1.5;color:#33404b;margin-top:14px}
+.card .down b,.card .teach b{font-weight:600}
+.card .teach{font-size:15px;line-height:1.5;color:#33404b;margin-top:10px;font-style:italic}
+.taste{margin-top:14px;border:1px solid var(--line);border-radius:10px;background:#fafbfc}
+.taste summary{cursor:pointer;padding:11px 12px;font-size:15px;font-weight:500;list-style:none}
+.taste summary::-webkit-details-marker{display:none}
+.taste summary::after{content:"Open";float:right;font-size:12px;font-weight:600;color:var(--muted)}
+.taste[open] summary::after{content:"Close"}
+.taste summary:focus-visible{outline:2px solid var(--dark);outline-offset:2px;border-radius:10px}
+.taste .in{padding:0 12px 12px;font-size:15px;line-height:1.55;color:#33404b}
+.taste .in p+p{margin-top:8px}
+.taste .say{background:var(--cream);border-radius:8px;padding:10px 12px}
+.facts{display:grid;grid-template-columns:1fr 1fr;gap:1px;background:var(--line);border:1px solid var(--line);border-radius:10px;overflow:hidden;margin-top:18px}
+.facts div{background:#fafbfc;padding:10px 12px;min-width:0}
+.facts div:last-child:nth-child(odd){grid-column:1/-1}
+.facts dt{font-size:11px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.facts dd{margin:3px 0 0;font-size:14px;line-height:1.4;color:var(--ink);overflow-wrap:anywhere}
+.facts dd.tbc{color:var(--muted);font-style:italic}
+.facts dd a{text-decoration:underline;text-underline-offset:2px}
+.facts .src{display:block;margin-top:3px;font-size:11px;line-height:1.35;color:var(--muted)}
+.facts .src a{text-decoration:underline;text-underline-offset:2px}
+.know{font-size:15px;line-height:1.55;color:#33404b;margin-top:14px;padding-left:12px;border-left:3px solid var(--gold)}
+.know a,.out a,.note a{text-decoration:underline;text-underline-offset:2px}
+.out{font-size:15px;line-height:1.55;color:#33404b;margin-top:12px}
+.note{font-size:14px;line-height:1.55;color:var(--muted);margin-top:14px}
+.check{margin-top:22px;background:var(--dark);color:#f3efe7;border-radius:12px;padding:16px 18px;font-size:16px;line-height:1.5}
+.check b{color:#fff}
+.next{margin-top:22px}
+.saved{font-size:13px;color:var(--muted);text-align:center;margin:0 0 10px;min-height:20px}
+.row{display:flex;gap:10px;margin-top:14px}
+footer{font-size:12px;line-height:1.5;color:var(--muted);text-align:center;margin-top:18px}
+footer p{line-height:1.5}
+footer p+p{margin-top:6px}
+@media (min-width:700px){.wrap{padding-top:40px}main{justify-content:flex-start;padding-top:10vh}main.top{padding-top:6vh}h1{font-size:52px}h1.q{font-size:38px}.result{font-size:52px}
+ .cards.n2{grid-template-columns:1fr 1fr}.cards.n3{grid-template-columns:1fr 1fr 1fr}.cards.n1 .facts{grid-template-columns:repeat(3,1fr)}.cards.n1 .facts div:last-child{grid-column:1/-1}.card{padding:24px 22px}}
+@media (min-width:700px) and (max-width:1000px){.cards.n3{grid-template-columns:1fr}}
+@media (max-width:420px){.result{font-size:38px}}
+/* Keep short lines together as the available width changes. */
+main :is(h1,h2,h3,p,li,summary,.check,.opt>span,.tick>span,.sub,.btn,.facts dd,.facts .src){text-wrap:balance}
+footer p{ text-wrap:balance }
+main .taste .say{ text-wrap:pretty }
+@media(max-width:480px){.cards .facts{grid-template-columns:1fr}}
+</style></head>
+<body><div class="wrap" id="wrap">
+<header>
+ <a class="lock" href="index.html" aria-label="Connect exams, home page">
+  <svg viewBox="8 28 104 64" width="42" height="26" fill="none" aria-hidden="true"><path d="M56.1 42.2 A 24 24 0 1 0 56.1 77.8" stroke="#a8803f" stroke-width="12" stroke-linecap="round"/><path d="M96.1 42.2 A 24 24 0 1 0 96.1 77.8" stroke="#2b2218" stroke-width="12" stroke-linecap="round"/></svg>
+  <span class="w">Connect</span><span class="r"></span><span class="n">Exams</span>
+ </a>
+ <span class="step" id="step"></span>
+</header>
+<div class="bar" id="barw" role="progressbar" aria-label="Progress" aria-valuemin="0" hidden><i id="bar"></i></div>
+<main id="main"><noscript><p class="lead">This test finder needs JavaScript. Turn it on in your browser and reload the page.</p></noscript></main>
+<footer>
+ <p>Connect exams · TOEFL, IELTS and PTE preparation</p>
+</footer>
+</div>
+<script>
+/* SCORING-BEGIN
+   The chooser, second version (drawn and approved 14 Dec 2026; facts checked 14 Dec 2026, see
+   docs/connect-exams/chooser-check-2026-12-14.md in the Connect repo).
+   Order of work: where the result is USED and what for decide which test versions are allowed at all (rules(), the hard
+   rules). The tests the person ticks narrow that list. Only then do points choose among what is left (score()). Where the
+   test is TAKEN changes the practical facts (fee, dates, center or home) and never the rules.
+   Middle answers score nothing for any test. No test wins by its place in a list: ties are broken by score only, and a lead
+   of 1 point or less is shown as two (or three) choices. */
+const COUNTRIES=[['uk','United Kingdom'],['us','United States'],['ca','Canada'],['au','Australia'],['nz','New Zealand'],['ie','Ireland'],['eu','Another country in Europe'],['tr','Türkiye']];
+const Q=[
+ {id:'use',q:'Where will you use your test result?',hint:'Each country has its own rules, so we ask this first.',a:COUNTRIES.concat([['other','Somewhere else'],['unsure',"I'm not sure yet"]])},
+ {id:'take',q:'Where will you take the test?',hint:'We use this for fees, test dates and test centers. The rules still come from where you use your result.',a:COUNTRIES.concat([['other','Another country']])},
+ {id:'purpose',q:'What is the result for?',a:[
+  ['uni','A university place'],
+  ['stuvisa_below','A student visa for a course below degree level','For example, a foundation year or a pre-sessional course',a=>a.use==='uk'],
+  ['stuvisa_degree',"A student visa for a degree course","Bachelor's, master's or PhD",a=>a.use==='uk'],
+  ['stuvisa','A student visa',null,a=>a.use!=='uk'&&a.use!=='tr'],
+  ['workvisa','A work visa or residence',null,a=>a.use!=='tr'],
+  ['license','A professional license or registration'],
+  ['yds','A job in Türkiye that asks for a YDS-equivalent score',null,a=>a.use==='tr'],
+  ['measure','Just to measure my level']]},
+ {id:'accepts',multi:true,q:'Does your university, employer or office list the tests it accepts?',hint:'Tick every test on their list. We will only suggest tests you tick.',skip:a=>a.purpose==='measure',a:[
+  ['ielts','IELTS'],['toefl','TOEFL iBT'],['pte','PTE'],['other','Another test','For example, OET or Cambridge C1 Advanced'],['unknown',"I don't know yet",'We will use the official rules for your country']]},
+ {id:'when',q:'When do you need your result?',hint:'Count back from your application deadline.',why:'Why we ask: all three tests send results in a few days on computer. IELTS on paper takes up to 13 days.',a:[
+  ['soon','Within 2 weeks'],['month','Within 1 to 2 months'],['later','Later, or there is no fixed date']]},
+ {id:'where',q:'Where would you like to take the test?',a:[['center','At a test center'],['home','At home on my own computer'],['either','Either is fine']]},
+ {id:'focus',q:'How long can you stay focused in one sitting?',skill:true,a:[['short',"I'd like the shortest test"],['hours','A few hours is fine']]},
+ {id:'examiner',q:'Would you rather speak to a person or to a computer?',skill:true,a:[['computer','A computer. An examiner makes me nervous'],['person','A person'],['nomind',"I don't mind"]]},
+ {id:'accent',q:'Do you have a strong accent?',skill:true,a:[['yes','Yes'],['little','A little'],['no','No']]},
+ {id:'long',q:'How do you feel about long reading texts and long lectures?',skill:true,a:[['comfortable','Comfortable'],['fine','Fine'],['hard','Hard']]},
+ {id:'repeat',q:'Can you repeat a sentence word for word right after you hear it?',skill:true,a:[['easy','Yes, easily'],['sometimes','Sometimes'],['hard','Not really']]},
+ {id:'listening',q:'Is listening your weakest skill?',skill:true,a:[['yes','Yes'],['no','No'],['unsure',"I'm not sure"]]},
+ {id:'writing',q:'How do you write in English?',skill:true,a:[['quick','Quickly, and I type well'],['slow','Carefully but slowly'],['hand',"I'd rather write by hand"]]},
+ {id:'speed',q:'How do you work under time pressure?',skill:true,a:[['fast','Fast, with strong grammar and vocabulary'],['fairly','Fairly quick'],['time','I need time']]},
+ {id:'fee',q:'How much does the fee matter to you?',a:[['lot','A lot. I can pay for one try only'],['some','Some'],['notmuch','Not much']]}
+];
+/* Points, by question and answer. Anything not listed scores 0. */
+const P={
+ focus:{short:{TOEFL:1}},
+ examiner:{computer:{TOEFL:3,PTE:3},person:{IELTS:2}},
+ accent:{yes:{IELTS:2,PTE:-1}},
+ long:{comfortable:{IELTS:2},hard:{TOEFL:1,PTE:1}},
+ repeat:{easy:{PTE:2,TOEFL:1},hard:{IELTS:2}},
+ listening:{yes:{PTE:-3,TOEFL:-1}},
+ writing:{quick:{TOEFL:1},slow:{IELTS:2,TOEFL:-1},hand:{IELTS:2}},
+ speed:{fast:{TOEFL:2},time:{TOEFL:-1}},
+ fee:{lot:{PTE:1}}};   /* the fee point counts only when the test is taken in Türkiye, the one place its fees were compared */
+const FAMS=['IELTS','PTE','TOEFL'];
+const V={IELTSA:['IELTS','IELTS Academic'],IELTSGT:['IELTS','IELTS General Training'],IELTSUKVI:['IELTS','IELTS for UKVI'],
+ PTEA:['PTE','PTE Academic'],PTEUKVI:['PTE','PTE Academic UKVI'],PTECORE:['PTE','PTE Core'],
+ TOEFL:['TOEFL','TOEFL iBT'],TOEFLAU:['TOEFL','TOEFL iBT Australia']};
+const fam=v=>V[v][0];
+
+/* THE HARD RULES. a = { question id: option id }, accepts is a list. Gives the allowed versions (one a family), the kind
+   of rule, and end when nothing can be suggested. */
+function rules(a){
+ const u=a.use,p=a.purpose,tk=a.accepts||[];let base,kind;
+ if(p==='yds'){base=['PTEA','TOEFL'];kind='yds'}
+ else if(u==='uk'&&(p==='stuvisa_below'||p==='workvisa')){base=['IELTSUKVI','PTEUKVI'];kind='ukvi'}
+ else if(u==='ca'&&p==='workvisa'){base=['IELTSGT','PTECORE'];kind='ca'}
+ else if(u==='au'&&(p==='stuvisa'||p==='workvisa')){base=[p==='workvisa'?'IELTSGT':'IELTSA','PTEA','TOEFLAU'];kind='au'}
+ else if(p==='workvisa'){base=['IELTSGT','PTEA','TOEFL'];kind='visa'}
+ else if(p==='stuvisa'||p==='stuvisa_degree'){base=['IELTSA','PTEA','TOEFL'];kind='study'}
+ else if(p==='license'){base=['IELTSA','PTEA','TOEFL'];kind='license'}
+ else if(p==='measure'){base=['IELTSA','PTEA','TOEFL'];kind='measure'}
+ else {base=['IELTSA','PTEA','TOEFL'];kind='uni'}
+ const known=p==='measure'?[]:tk.filter(x=>x==='ielts'||x==='toefl'||x==='pte');
+ if(kind==='license'&&!known.length)return {base,kind,cands:[],end:tk.indexOf('other')!==-1?'none':'license'};
+ const cands=known.length?base.filter(v=>known.indexOf(fam(v).toLowerCase())!==-1):base;
+ return {base,kind,known,cands,end:cands.length?'':'none'};}
+
+/* Points for the families still allowed. Every family that is allowed gets a score; nothing else does. */
+function score(a,cands){const s={};cands.forEach(v=>s[fam(v)]=0);
+ Q.forEach(q=>{const pts=P[q.id]&&P[q.id][a[q.id]];if(!pts)return;if(q.id==='fee'&&a.take!=='tr')return;
+  Object.keys(pts).forEach(f=>{if(f in s)s[f]+=pts[f]})});
+ return s;}
+
+/* The whole decision: the versions to show, strongest first. Shown = every allowed version within 1 point of the top. */
+function decide(a){const r=rules(a);if(r.end)return Object.assign({tests:[],rest:[]},r);
+ const s=score(a,r.cands);
+ const order=r.cands.slice().sort((x,y)=>s[fam(y)]-s[fam(x)]||(fam(x)<fam(y)?-1:1));
+ const top=s[fam(order[0])];
+ const tests=order.filter(v=>top-s[fam(v)]<=1),rest=order.filter(v=>top-s[fam(v)]>1);
+ return Object.assign({tests,rest,s,top},r);}
+
+/* Skipped when only one test is left, or when they do not apply. */
+function skipQ(q,a){if(q.skip&&q.skip(a))return true;
+ if(q.skill||q.id==='focus'){const r=rules(a);if(r.end||r.cands.length<2)return true}
+ return false;}
+/* SCORING-END */
+
+function names(x){return x.length===1?x[0]:x.length===2?`${x[0]} and ${x[1]}`:`${x.slice(0,-1).join(', ')} and ${x[x.length-1]}`}
+function or(x){return x.length===1?x[0]:x.length===2?`${x[0]} or ${x[1]}`:`${x.slice(0,-1).join(', ')} or ${x[x.length-1]}`}
+/* ---- What the result says ------------------------------------------------------------------------------------------ */
+const CHK='Checked 14 Dec 2026';
+const SRC={
+ ieltsA:'https://ielts.org/take-a-test/test-types/ielts-academic-test',
+ ieltsRes:'https://ielts.org/take-a-test/your-results/getting-and-sharing-your-results',
+ ieltsBook:'https://ielts.org/take-a-test/booking-your-test',
+ ieltsTR:'https://ielts.idp.com/turkey/about/book-ielts-test',
+ ukviTR:'https://www.britishcouncil.org.tr/en/exam/ielts/uk-visas-immigration',
+ pteA:'https://www.pearsonpte.com/pte-academic',pteUKVI:'https://www.pearsonpte.com/pte-academic-ukvi',pteCore:'https://www.pearsonpte.com/pte-core',
+ pteFees:'https://www.pearsonpte.com/test-centers-and-fees',pteTR:'https://www.pearsonpte.com/pte-turkey',
+ toeflContent:'https://www.ets.org/toefl/test-takers/ibt/about/content.html',toeflOverview:'https://www.eu.ets.org/pdfs/toefl/toefl-ibt-test-overview.pdf',
+ toeflFees:'https://www.ets.org/toefl/test-takers/ibt/register/fees.html',toeflReg:'https://www.ets.org/toefl/test-takers/ibt/register.html',
+ toeflHome:'https://www.ets.org/toefl/test-takers/ibt/register/home-edition.html',toeflAU:'https://www.ets.org/toefl/test-takers/ibt/where-to-study/study-in-australia.html',
+ selt:'https://www.gov.uk/guidance/prove-your-english-language-abilities-with-a-secure-english-language-test-selt',
+ ukStudent:'https://www.gov.uk/student-visa/knowledge-of-english',
+ ircc:'https://www.canada.ca/en/immigration-refugees-citizenship/services/immigrate-canada/express-entry/documents/language-requirements/language-testing.html',
+ osym:'https://osym.gov.tr/uluslararasi-yabanci-dil-sinavlari-esdegerlikleri',
+ nmc:'https://www.nmc.org.uk/registration/joining-the-register/english-language-requirements/accepted-tests/'};
+const TBC=null;
+const link=(t,u)=>`<a href="${u}" target="_blank" rel="noopener">${t}</a>`;
+const host=u=>u.replace(/^https:\/\/(www\.)?/,'').split('/')[0];
+/* Each fact is [label, words (null = not confirmed yet), source page or '', true when the words are themselves a link]. */
+function facts(v,take){const f=fam(v),tr=take==='tr',L=[];
+ if(f==='IELTS'){
+  L.push(['Length',v==='IELTSA'?'2 hours 45 minutes':'Speaking 11 to 14 min. Whole test: not confirmed yet',v==='IELTSA'?SRC.ieltsA:'']);
+  L.push(['Where',v==='IELTSUKVI'?(tr?'A test center, on computer only in Türkiye. Speaking with an examiner':'A test center. Speaking with an examiner'):v==='IELTSA'?'A test center, on paper or computer. Speaking face to face with an examiner':'A test center. Speaking face to face with an examiner',v==='IELTSUKVI'&&tr?SRC.ukviTR:'']);
+  L.push(['Results',v==='IELTSUKVI'?'1 to 5 days':'1 to 5 days on computer, 13 days on paper',SRC.ieltsRes]);
+  L.push(['Certificate',TBC,'']);
+  L.push(['Test dates',link('Find dates near you',SRC.ieltsBook),'',true]);
+  L.push(tr?['Fee in Türkiye',v==='IELTSUKVI'?'About TRY 13,220 to 13,500':'About TRY 12,000 to 12,210',SRC.ieltsTR]:['Fee',link("See today's fee",SRC.ieltsBook),'',true]);}
+ else if(f==='PTE'){const page=v==='PTEUKVI'?SRC.pteUKVI:v==='PTECORE'?SRC.pteCore:SRC.pteA;
+  L.push(['Length','About 2 hours',page]);
+  L.push(['Where','All on a computer, at a test center','']);
+  L.push(['Results','Usually within 2 business days, at most 5',page]);
+  L.push(['Certificate',TBC,'']);
+  L.push(tr?['Test dates','Often. You can book up to 24 hours before',SRC.pteTR]:['Test dates',link('Find a test center',SRC.pteFees),'',true]);
+  L.push([tr?'Fee in Türkiye':'Fee',link("See today's fee",SRC.pteFees),'',true]);}
+ else{
+  L.push(['Length','About 1.5 hours: reading 30, listening 29, writing 23, speaking 8 min',SRC.toeflContent]);
+  L.push(['Where',v==='TOEFLAU'?'At a test center only. Home Edition is not accepted for Australian visas':'On a computer, at a test center or at home (Home Edition)',v==='TOEFLAU'?SRC.toeflAU:SRC.toeflHome]);
+  L.push(['Results','About 3 days',SRC.toeflOverview]);
+  L.push(['Certificate',TBC,'']);
+  L.push(['Test dates',link('Find dates near you',SRC.toeflReg),'',true]);
+  L.push([tr?'Fee in Türkiye':'Fee',link("See today's fee",SRC.toeflFees),'',true]);}
+ L.push(['Valid for','2 years for most users','']);
+ return `<dl class="facts">${L.map(([k,w,src,isLink])=>`<div><dt>${k}</dt><dd class="${w===TBC?'tbc':''}">${w===TBC?'Not confirmed yet':w}${src&&!isLink?`<span class="src">${CHK}, ${link(host(src),src)}</span>`:''}</dd></div>`).join('')}</dl>`;}
+
+/* The version line under each test's name. */
+function ver(v,r,a){
+ if(v==='IELTSUKVI')return 'Book this exact version. Standard IELTS Academic is not accepted for this visa.';
+ if(v==='PTEUKVI')return 'Book this exact version. Standard PTE Academic is not accepted for this visa.';
+ if(v==='PTECORE')return 'Not PTE Academic.';
+ if(v==='IELTSGT')return r.kind==='ca'?'Not IELTS Academic.':'Or IELTS Academic, if the office asks for it.';
+ if(v==='TOEFLAU')return 'Book "TOEFL iBT Australia" at a test center. Home Edition is not accepted.';
+ if(v==='IELTSA')return 'Not IELTS General Training.';
+ if(v==='PTEA')return 'Not PTE Core.';
+ if(v==='TOEFL')return a.where==='center'||r.kind!=='measure'?'At a test center is the safer choice.':'At a test center or at home.';
+ return '';}
+
+/* Reasons from the person's own answers, in question order, three at most. */
+function reasons(v,a,r){const f=fam(v),out=[],add=t=>{if(out.length<3)out.push(t)},tr=a.take==='tr';
+ if(a.when==='soon')add(f==='IELTS'?(v==='IELTSUKVI'&&tr?'You need your result within 2 weeks. In Türkiye this test is on computer, and computer results come in 1 to 5 days.':'You need your result within 2 weeks. Take it on computer: results come in 1 to 5 days, and on paper they take 13.'):f==='PTE'?'You need your result within 2 weeks. PTE results usually come within 2 business days.':'You need your result within 2 weeks. TOEFL results come in about 3 days.');
+ if(a.where==='center'&&(v==='IELTSUKVI'||v==='PTEUKVI'||v==='PTECORE'||v==='TOEFLAU'))add(`You want a test center. ${V[v][1]} is taken at a center, not at home.`);
+ if(a.where==='home'&&f==='TOEFL'&&v!=='TOEFLAU'&&r.kind==='measure')add('You would like to test at home. TOEFL has a Home Edition.');
+ if(a.focus==='short'&&f==='TOEFL')add("You'd like the shortest test. TOEFL takes about 1.5 hours.");
+ if(a.examiner==='computer'&&f==='PTE')add('You would rather speak to a computer. Every part of PTE is on a computer.');
+ if(a.examiner==='computer'&&f==='TOEFL')add('You would rather speak to a computer. In TOEFL you speak to a computer, not an examiner.');
+ if(a.examiner==='person'&&f==='IELTS')add('You would rather speak to a person. The speaking test is face to face with an examiner.');
+ if(a.accent==='yes'&&f==='IELTS')add('You have a strong accent. An accent counts less if you are easy to understand.');
+ if(a.long==='comfortable'&&f==='IELTS')add('You enjoy long texts. IELTS uses long passages and an academic lecture.');
+ if(a.long==='hard'&&f!=='IELTS')add(`Long texts are hard for you. ${f}'s reading and listening come in shorter pieces.`);
+ if(a.repeat==='easy'&&f==='PTE')add('You repeat sentences easily. PTE asks you to repeat sentences and to write down sentences you hear.');
+ if(a.repeat==='easy'&&f==='TOEFL')add('You repeat sentences easily. 7 of its 11 speaking tasks are repeating a sentence you hear.');
+ if(a.repeat==='hard'&&f==='IELTS')add('Repeating a sentence word for word is hard for you. IELTS never asks you to do it.');
+ if(a.writing==='quick'&&f==='TOEFL')add('You write quickly. Its writing takes about 23 minutes in all.');
+ if(a.writing==='slow'&&f==='IELTS')add('You write carefully. IELTS gives you an hour for its two pieces of writing.');
+ if(a.writing==='hand'&&f==='IELTS'&&v!=='IELTSUKVI'&&!(v==='IELTSUKVI'&&tr))add('You would rather write by hand. IELTS on paper lets you, though its results take longer.');
+ if(a.speed==='fast'&&f==='TOEFL')add('You work fast, with strong grammar and vocabulary. That suits its many short tasks.');
+ if(a.fee==='lot'&&f==='PTE'&&tr)add(`The fee matters a lot to you. In Türkiye, PTE Academic is usually the cheapest of the three. Check today's fee${v==='PTEA'?'':' for '+V[v][1]}.`);
+ if(a.fee==='lot'&&!(f==='PTE'&&tr))add('You want the fee to cover one try. Book once you are ready, because a retake means paying again.');
+ if(!out.length)add({IELTS:'IELTS has long texts, and a speaking test face to face with an examiner.',PTE:'PTE is all on a computer, and your listening also counts toward your speaking and writing scores.',TOEFL:'TOEFL has short, quick tasks, and you speak to a computer.'}[f]);
+ return out;}
+
+/* One honest drawback a test, tied to the answers where it can be. */
+function downside(v,a){const f=fam(v);
+ if(f==='TOEFL'){
+  if(a.listening==='yes')return 'Its speaking tasks start from listening, so weak listening costs you twice.';
+  if(a.repeat!=='easy')return 'Repeat-sentence tasks leave no time to think: 7 of its 11 speaking tasks are repeating a sentence you hear.';
+  if(a.writing==='slow'||a.speed==='time')return 'Its writing takes about 23 minutes in all, so there is little time to plan.';
+  return 'Since January 2026, scores are on a 1 to 6 scale. Some universities still list their minimum on the old 0 to 120 scale.';}
+ if(f==='PTE'){
+  if(a.listening==='yes')return 'Your listening also counts toward your speaking and writing scores.';
+  if(a.accent==='yes')return 'A computer scores your pronunciation, so a strong accent can cost you more than with an examiner.';
+  if(a.examiner==='person')return 'There is no examiner. You speak to a computer, with a set time for each answer.';
+  return 'Repeat-sentence tasks leave no time to think, and each answer has a strict time limit.';}
+ if(a.examiner==='computer')return 'Speaking is face to face with an examiner, which you said makes you nervous.';
+ if(a.long==='hard')return 'Its reading texts and lecture are long, and you said those are hard for you.';
+ if(a.when==='soon'&&a.writing==='hand')return 'On paper, results take 13 days. That is close to your 2 weeks.';
+ return 'It is the longest of the three tests.';}
+
+/* A teacher's line: advice about test takers, never a figure. */
+const TEACH={IELTS:"Many test takers find the face-to-face speaking calmer once they've practiced it with a partner.",
+ PTE:'Practice speaking into a microphone on a timer before test day. Many test takers find the beep and the clock the hardest part at first.',
+ TOEFL:'Practice hearing a sentence once and saying it back, a little every day. Many test takers find it gets easier quickly.'};
+
+/* A taste: one short task of our own, written in the style of the real task type. */
+const TASTE={
+ IELTS:`<p>Speaking, a short talk. Take one minute to think, then talk for one minute.</p><p class="say">Describe a place you like to visit. Say where it is, how often you go there, what you do there, and why you like it.</p>`,
+ PTE:`<p>Read aloud. Read the text once to yourself, then read it aloud clearly in about 40 seconds.</p><p class="say">Most city parks were planned long before cars filled the streets. Today they give people a place to walk, to meet friends and to rest, and many cities are now trying to build new ones close to where people live.</p>`,
+ TOEFL:`<p>Listen and repeat. Ask a friend to read this sentence to you once. Then say it back, word for word.</p><p class="say">The library on the second floor closes an hour early on Fridays.</p>`};
+
+/* What the rule was, in a sentence. */
+function leadFor(r,a){
+ const list=r.known&&r.known.length?` Your ${a.purpose==='license'?'licensing body':a.purpose==='uni'?'university':'list'} names ${names(r.known.map(k=>({ielts:'IELTS',toefl:'TOEFL iBT',pte:'PTE'})[k]))}.`:'';
+ if(r.kind==='ukvi')return (a.purpose==='workvisa'?'For a UK work visa':'For a UK student visa below degree level')+', the Home Office accepts only its approved tests (SELTs). TOEFL iBT is not one of them.'+list;
+ if(r.kind==='ca')return 'For Canadian residence, IELTS General Training and PTE Core count. IELTS Academic, PTE Academic and TOEFL iBT are not accepted for it.'+list;
+ if(r.kind==='au')return 'For an Australian visa, TOEFL counts only as TOEFL iBT Australia, taken at a test center.'+list;
+ if(r.kind==='yds')return "For a YDS-equivalent score, ÖSYM's table lists TOEFL iBT and PTE Academic. IELTS is not on it."+list;
+ if(r.kind==='license')return "Your licensing body's own list decides. We only suggest tests you ticked."+list;
+ if(r.kind==='measure')return 'To measure your level, any of the three works. These fit the way you work best.';
+ if(a.use==='unsure')return 'The most widely accepted is IELTS Academic. Decide once you know where.'+list;
+ if(r.kind==='uni'||r.kind==='study')return 'For a university, the Academic versions are the ones to book.'+list;
+ return 'Your office decides which tests count. These fit your answers best.'+list;}
+
+const SH={IELTS:'IELTS',PTE:'PTE',TOEFL:'TOEFL iBT'};
+function outLines(r,a,shown){const L=[],tk=a.accepts||[],inList=f=>tk.indexOf(f.toLowerCase())!==-1;
+ if(r.kind==='ukvi'){L.push(inList('TOEFL')?"TOEFL iBT is on your list, but it is not a UK visa test.":'TOEFL iBT is not a UK visa test.')}
+ if(r.kind==='yds'&&inList('IELTS'))L.push('IELTS is on your list, but it is not on ÖSYM\'s table.');
+ if(r.kind==='ca'){if(inList('TOEFL'))L.push('TOEFL iBT is on your list, but it is not accepted for Canadian residence.');
+  L.push('Canada also accepts CELPIP-General, and in French TEF Canada and TCF Canada.');}
+ if(r.known&&r.known.length)r.base.forEach(v=>{if(r.cands.indexOf(v)!==-1)return;
+  if(r.kind==='ukvi')L.push(`${V[v][1]} is also a UK visa test. Your ${a.purpose==='workvisa'?'employer':'university'} did not list ${fam(v)}, so ask them before you choose it.`);
+  else L.push(`${SH[fam(v)]} is not on your list, so we left it out.`)});
+ if(tk.indexOf('other')!==-1)L.push('You also ticked another test. We only compare IELTS, TOEFL and PTE.');
+ return L;}
+
+function knowLines(r,a,shown){const L=[],has=f=>shown.some(v=>fam(v)===f),visa=['ukvi','ca','au','visa','study'].indexOf(r.kind)!==-1;
+ if(r.kind==='ukvi'&&a.take==='tr'&&has('IELTS'))L.push('In Türkiye, IELTS for UKVI is on computer only.');
+ if(a.use==='uk'&&a.purpose==='stuvisa_degree')L.push(`For a degree course, your university can assess your English itself, so it may accept a test that is not a UK visa test. ${link('gov.uk',SRC.ukStudent)} Ask your university which tests it accepts for your visa.`);
+ if(a.use==='uk'&&a.purpose==='stuvisa_below')L.push('For a degree course (bachelor\'s or master\'s), the rule can be different. Ask your university which tests it accepts for your visa.');
+ if(a.purpose==='license')L.push(`For example, the UK nursing register takes IELTS Academic or OET, not TOEFL or PTE. ${link('nmc.org.uk',SRC.nmc)}`);
+ if(a.where==='home'&&visa)L.push('You would like to test at home. For a visa we suggest no home version: take the test at a test center.');
+ else if(a.where==='home'&&r.kind==='uni')L.push('You would like to test at home. Some universities refuse TOEFL Home Edition and IELTS Online, so check first.');
+ else if(a.where==='either'&&r.kind==='uni'&&has('TOEFL'))L.push('You said home or a center is fine. Some universities do not accept TOEFL Home Edition or IELTS Online, so a test center is safer.');
+ if(has('TOEFL'))L.push('Since January 2026, TOEFL scores are on a 1 to 6 scale, with a 0 to 120 score shown for two years. Check which scale your minimum uses.');
+ if(a.fee==='lot'&&a.take!=='tr')L.push('Fees differ by country. Check today\'s fee for each test before you book.');
+ return L;}
+
+/* TEXT-END */
+/* ---- The page ------------------------------------------------------------------------------------------------------ */
+/* The answers go to the store as one row on Connect exams' own sheet (op chooser: append only, it reads nothing back).
+   The store knows only the first version's question and option ids (CHOOSER_OPTS_ in connect-Hub store/gas/Code.js), so
+   toStore() sends the answers that mean the same thing under those ids and leaves the rest out. Nothing is sent when no
+   test is suggested. "Your answers are saved." only when the store says so; if it cannot be reached, they stay in this
+   browser. */
+const CX_STORE='https://script.google.com/macros/s/AKfycbz5ESCtTg6kIDNCf7ynt1fB0tOSVusgOUiMub9-wEZunwQ2uTw2wzz1vmbHxzbvpG-eyA/exec';
+const HOME='index.html';
+/* STORE-MAP-BEGIN */
+function toStore(a,tests){
+ const m={},put=(k,v)=>{if(v)m[k]=v};
+ put('purpose',{uni:'uni',stuvisa:'visa',stuvisa_below:'visa',stuvisa_degree:'visa',workvisa:'visa',license:'work',yds:'work',measure:'none'}[a.purpose]);
+ const tk=(a.accepts||[]).slice().sort(),k3=tk.filter(x=>x==='ielts'||x==='toefl'||x==='pte');
+ if(a.purpose!=='measure')put('accepts',tk.indexOf('unknown')!==-1?'unknown':k3.length===3?'any':k3.length===1&&tk.length===1?k3[0]:'');
+ put('budget',{lot:'tight',some:'some',notmuch:'ok'}[a.fee]);
+ put('examiner',{computer:'nervous',person:'calm'}[a.examiner]);
+ put('accent',{yes:'yes',little:'sometimes',no:'no'}[a.accent]);
+ put('long',{comfortable:'enjoy',fine:'fine',hard:'hard'}[a.long]);
+ put('repeat',{easy:'easy',sometimes:'sometimes',hard:'hard'}[a.repeat]);
+ put('listening',{yes:'yes',no:'no',unsure:'unsure'}[a.listening]);
+ put('writing',{quick:'quick',slow:'slow'}[a.writing]);
+ put('speed',{fast:'yes',fairly:'fairly',time:'notyet'}[a.speed]);
+ const test=FAMS.filter(f=>tests.some(v=>fam(v)===f)).join('+');
+ return {test,forced:false,answers:m};}
+/* STORE-MAP-END */
+
+const S={i:-1,ans:{},busy:false,anim:false,trail:[],sent:''};
+const main=document.getElementById('main'),step=document.getElementById('step'),barw=document.getElementById('barw'),bar=document.getElementById('bar'),wrap=document.getElementById('wrap');
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+/* the code in the link (?g=): letters, digits, _ and -, starting with a letter or digit, 40 at most */
+function guest(){return (new URLSearchParams(location.search).get('g')||'').replace(/[^A-Za-z0-9_-]/g,'').replace(/^[_-]+/,'').slice(0,40)}
+function head(){const h=main.querySelector('h1');if(h)h.focus({preventScroll:true})}
+function visible(){return Q.filter(q=>!skipQ(q,S.ans))}
+/* Question 2 shows the first answer, so it does not read as the same question again (Ramy, 14 Dec 2026). */
+function cue(q){const u=S.ans.use;if(q.id!=='take'||!u||u==='unsure')return'';
+ const w=u==='other'?'somewhere else':u==='uk'||u==='us'?'in the '+COUNTRIES.find(c=>c[0]===u)[1]:'in '+(COUNTRIES.find(c=>c[0]===u)||[,''])[1].replace(/^Another/,'another');
+ return `<p class="hint cue">You'll use it ${esc(w)}.</p>`}
+function opts(q){return q.a.filter(o=>!o[3]||o[3](S.ans))}
+
+function welcome(first){S.i=-1;S.busy=false;S.trail=[];main.className='';wrap.classList.remove('wide');step.textContent='';barw.hidden=true;
+ main.innerHTML=`<h1 tabindex="-1">TOEFL, IELTS or PTE?</h1>
+ <p class="lead">Answer a few short questions. We'll tell you which test suits you, which version to book, and why.</p>
+ <p class="small">About four minutes.</p>
+${guest()?' <p class="small">Your link has a code, so the person who sent it to you can see your answers.</p>':''}
+ <div class="row" style="margin-top:32px"><a class="btn ghost" href="./">Back</a><button class="btn" id="go">Start</button></div>`;
+ document.getElementById('go').onclick=()=>move(1,()=>show(0));
+ if(!first)head();}
+
+/* THE MOVE BETWEEN SCREENS (Ramy, 14 Dec 2026: "a nicer, smoother transition between the pages... so it doesn't feel
+   like it's broken"). The screen slides a little and fades out, the next slides in from the side it is going to (Back the
+   other way). Taps wait until it has landed. Reduced motion: a short fade, no slide. */
+function move(dir,fn){if(S.anim)return;S.anim=true;
+ const still=window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches,done=()=>{S.anim=false};
+ if(!main.animate){fn();done();return}
+ const out=main.animate(still?[{opacity:1},{opacity:0}]:[{opacity:1,transform:'none'},{opacity:0,transform:`translateX(${-16*dir}px)`}],{duration:still?90:180,easing:'ease-in',fill:'forwards'});
+ out.onfinish=()=>{try{fn()}finally{out.cancel();const a=main.animate(still?[{opacity:0},{opacity:1}]:[{opacity:0,transform:`translateX(${20*dir}px)`},{opacity:1,transform:'none'}],{duration:still?120:220,easing:'ease-out'});a.onfinish=a.oncancel=done}};}
+
+function progress(q){const vis=visible(),n=Math.max(0,vis.indexOf(q));barw.hidden=false;
+ step.textContent=`Question ${n+1} of ${vis.length}`;bar.style.width=(n/vis.length*100)+'%';
+ barw.setAttribute('aria-valuemax',vis.length);barw.setAttribute('aria-valuenow',n);barw.setAttribute('aria-valuetext',`Question ${n+1} of ${vis.length}`);}
+
+function show(i){S.i=i;S.busy=false;main.className='top';wrap.classList.remove('wide','w3');const q=Q[i];progress(q);
+ const os=opts(q),cur=S.ans[q.id];
+ if(q.multi){const sel=new Set(cur||[]);
+  main.innerHTML=`<div style="margin-bottom:18px"><button class="back" id="back">Back</button></div>
+  <h1 class="q" id="qh" tabindex="-1" aria-describedby="step">${esc(q.q)}</h1>${q.hint?`<p class="hint">${esc(q.hint)}</p>`:''}
+  <div class="opts" role="group" aria-labelledby="qh">${os.map(o=>`<button class="tick" role="checkbox" data-k="${o[0]}" aria-checked="${sel.has(o[0])}"><span class="box"></span><span>${esc(o[1])}${o[2]?`<span class="sub">${esc(o[2])}</span>`:''}</span></button>`).join('')}</div>
+  <div style="margin-top:22px"><button class="btn" id="cont"${sel.size?'':' disabled'}>Continue</button></div>`;
+  const paint=()=>{main.querySelectorAll('.tick').forEach(b=>b.setAttribute('aria-checked',sel.has(b.dataset.k)));document.getElementById('cont').disabled=!sel.size};
+  main.querySelectorAll('.tick').forEach(b=>b.onclick=()=>{if(S.anim)return;const k=b.dataset.k;
+   if(sel.has(k))sel.delete(k);else{ if(k==='unknown')sel.clear();else sel.delete('unknown');sel.add(k)}paint()});
+  document.getElementById('cont').onclick=()=>{if(!sel.size||S.busy||S.anim)return;S.busy=true;S.ans[q.id]=q.a.map(o=>o[0]).filter(k=>sel.has(k));move(1,()=>next(i))};}
+ else{
+  main.innerHTML=`<div style="margin-bottom:18px"><button class="back" id="back">Back</button></div>
+  ${cue(q)}<h1 class="q" id="qh" tabindex="-1" aria-describedby="step">${esc(q.q)}</h1>${q.hint?`<p class="hint">${esc(q.hint)}</p>`:'<div style="height:12px"></div>'}
+  <div class="opts" role="group" aria-labelledby="qh">${os.map((o,k)=>`<button class="opt" data-k="${o[0]}" aria-pressed="${cur===o[0]}"><span>${esc(o[1])}${o[2]?`<span class="sub">${esc(o[2])}</span>`:''}</span>${cur===o[0]?'<span class="ch">Chosen</span>':''}</button>`).join('')}</div>
+  ${q.why?`<p class="why-q">${esc(q.why)}</p>`:''}`;
+  main.querySelectorAll('.opt').forEach(b=>b.onclick=()=>{
+   if(S.busy||S.anim)return;S.busy=true;   /* one choice a screen: a second tap or key waits for the next screen */
+   S.ans[q.id]=b.dataset.k;
+   main.querySelectorAll('.opt').forEach(x=>{const on=x===b;x.setAttribute('aria-pressed',on);const c=x.querySelector('.ch');if(c)c.remove();if(on)x.insertAdjacentHTML('beforeend','<span class="ch">Chosen</span>')});
+   setTimeout(()=>move(1,()=>next(i)),450);});}
+ document.getElementById('back').onclick=()=>{if(S.busy||S.anim)return;move(-1,()=>{S.trail.pop();const j=S.trail.length?S.trail[S.trail.length-1]:-1;j>=0?show(j):welcome()})};
+ if(S.trail[S.trail.length-1]!==i)S.trail.push(i);
+ head();}
+
+function clean(){/* an answer no longer offered (the country changed) or a question now skipped is dropped */
+ Q.forEach(q=>{const v=S.ans[q.id];if(v==null)return;if(skipQ(q,S.ans)){delete S.ans[q.id];return}
+  if(!q.multi&&!opts(q).some(o=>o[0]===v))delete S.ans[q.id];});}
+function next(i){clean();
+ if(Q[i].id==='accepts'||Q[i].id==='purpose'){const r=rules(S.ans);if(Q[i].id==='accepts'&&r.end)return finish();}
+ let j=i+1;while(j<Q.length&&skipQ(Q[j],S.ans))j++;
+ if(j<Q.length&&Q[j].id==='purpose'&&S.ans.purpose&&!opts(Q[j]).some(o=>o[0]===S.ans.purpose))delete S.ans.purpose;
+ j<Q.length?show(j):finish();}
+
+function card(v,status,a,r){const f=fam(v);
+ return `<div class="card"><span class="status">${status}</span>
+ <h2>${V[v][1]}</h2><p class="ver">${esc(ver(v,r,a))}</p>
+ <ul>${reasons(v,a,r).map(t=>`<li>${esc(t)}</li>`).join('')}</ul>
+ <p class="down"><b>The downside:</b> ${esc(downside(v,a))}</p>
+ <p class="teach"><b>A teacher's tip:</b> ${esc(TEACH[f])}</p>
+ <details class="taste"><summary>Try a sample task</summary><div class="in">${TASTE[f]}</div></details>
+ ${facts(v,a.take)}</div>`;}
+
+const CHECK='<div class="check"><b>Check the list your university or office publishes before you book.</b> Look for the exact test, the version and the minimum score.</div>';
+function finish(){clean();S.busy=false;S.i=Q.length;main.className='';wrap.classList.add('wide');barw.hidden=false;bar.style.width='100%';step.textContent='Your answer';
+ barw.setAttribute('aria-valuenow',barw.getAttribute('aria-valuemax'));barw.setAttribute('aria-valuetext','Your answer');
+ const a=S.ans,d=decide(a);let html;
+ if(d.end){
+  const title=d.end==='license'?"Find your licensing body's list first.":'None of the three fits your list.';
+  const lead=d.end==='license'?"A licensing body's own list decides which tests count. Find that list, tick the tests on it, and we will compare them for you."
+   :(d.known&&d.known.length?`The tests you ticked do not count here. ${leadFor(d,a)}`:'You ticked only another test. We compare IELTS, TOEFL and PTE, so we cannot suggest one from your list.');
+  html=`<div class="rule"></div><h1 class="result" tabindex="-1">${esc(title)}</h1><p class="lead">${esc(lead)}</p>
+  ${d.end==='license'?`<p class="know">For example, the UK nursing register takes IELTS Academic or OET, not TOEFL or PTE. ${link('nmc.org.uk',SRC.nmc)}</p>`:''}
+  ${CHECK}<div class="next"><p class="saved" id="saved" role="status"></p><div class="row"><button class="btn ghost" id="back">Back</button><button class="btn ghost" id="again">Start again</button></div></div>`;}
+ else{const t=d.tests,nm=t.map(v=>V[v][1]);
+  const title=d.cands.length===1?`One test fits: ${nm[0]}.`:t.length===1?`${nm[0]} suits you best.`:`${or(nm)}.`;
+  const eq=t.length>1&&t.every(v=>d.s[fam(v)]===d.top);
+  const st=k=>d.cands.length===1?'Only test that fits':eq?'Fits equally well':k===0?'First choice':'Also fits';
+  const rest=d.rest.map(v=>`<p class="out">${V[v][1]} also fits, but suits your answers less well.</p>`).join('');
+  const toefl=t.some(v=>fam(v)==='TOEFL'),other=t.some(v=>fam(v)!=='TOEFL');
+  html=`<div class="rule"></div><h1 class="result" tabindex="-1">${esc(title)}</h1>
+  <p class="lead">${esc(leadFor(d,a))}</p>
+  <div class="cards n${t.length}">${t.map((v,k)=>card(v,st(k),a,d)).join('')}</div>
+  ${knowLines(d,a,t).map(x=>`<p class="know">${x}</p>`).join('')}
+  ${rest}${outLines(d,a,t).map(x=>`<p class="out">${esc(x)}</p>`).join('')}
+  ${CHECK}
+  <div class="next">${toefl?`<a class="btn" href="${HOME}#access">Try the practice test</a>`:''}
+  ${other||!toefl?'<p class="note">Practice tests for IELTS and PTE are coming.</p>':''}
+  <p class="saved" id="saved" role="status" style="margin-top:14px"></p>
+  <div class="row"><button class="btn ghost" id="back">Back</button><button class="btn ghost" id="again">Start again</button></div></div>`;}
+ main.innerHTML=html;wrap.classList.toggle('w3',!d.end&&d.tests.length===3);
+ document.getElementById('back').onclick=()=>move(-1,()=>{const j=S.trail[S.trail.length-1];j!=null?show(j):welcome()});
+ document.getElementById('again').onclick=()=>move(-1,()=>{S.ans={};S.sent='';welcome()});
+ head();
+ if(!d.end){const rec=toStore(a,d.tests);save({guest:guest(),test:rec.test,forced:rec.forced,answers:rec.answers});toMyPage(rec.test);}}
+
+/* A student with their own page on this device (the key kept by me.html) sees the result there too: only the test's
+   name goes to their row, never the answers (Ramy, 14 Dec 2026). */
+/* one browser per link (Ramy, 14 Dec 2026): this browser's own token, made once and kept; the store holds a link to the first browser that opens it */
+let DEV='';function device(){if(DEV)return DEV;try{DEV=localStorage.getItem('cx-device')||''}catch(e){}
+ if(!/^[a-f0-9]{32}$/.test(DEV)){const a=new Uint8Array(16);crypto.getRandomValues(a);DEV=Array.from(a,b=>b.toString(16).padStart(2,'0')).join('');try{localStorage.setItem('cx-device',DEV)}catch(e){}}
+ return DEV}
+function toMyPage(test){let key='';try{key=localStorage.getItem('cx-me')||''}catch(e){}
+ if(!CX_STORE||!/^[a-f0-9]{64}$/.test(key)||S.mine===test)return;S.mine=test;
+ fetch(CX_STORE,{method:'POST',headers:{'Content-Type':'text/plain'},body:JSON.stringify({op:'exams_me_save',key,device:device(),chooser:test}),credentials:'omit',cache:'no-store',referrerPolicy:'no-referrer'}).catch(()=>{});}
+
+/* Saving: one row for one set of answers. Coming back to the same result sends nothing new. A result reached again with
+   changed answers, after Back, is sent with again:true, so the row before it is known to be replaced. */
+function save(rec){const el=document.getElementById('saved'),key=JSON.stringify(rec);
+ if(!Object.keys(rec.answers).length)return;
+ if(key===S.sent){el.textContent=S.said||'';return}
+ if(S.sent)rec.again=true;S.sent=key;S.said='';
+ rec.at=new Date().toISOString();
+ const say=t=>{S.said=t;const e=document.getElementById('saved');if(e&&S.sent===key)e.textContent=t};
+ const here=()=>{try{const k='cx-chooser';const all=JSON.parse(localStorage.getItem(k)||'[]');all.push(rec);localStorage.setItem(k,JSON.stringify(all.slice(-20)));}catch(e){}
+  say('Saved on this device for now.')};
+ if(!CX_STORE)return here();
+ const opt={method:'POST',headers:{'Content-Type':'text/plain'},body:JSON.stringify({op:'chooser',rec}),credentials:'omit',cache:'no-store',referrerPolicy:'no-referrer'};
+ if(window.AbortSignal&&AbortSignal.timeout)opt.signal=AbortSignal.timeout(20000);
+ fetch(CX_STORE,opt).then(r=>r.json()).then(j=>{if(j&&j.ok===true&&j.result&&j.result.saved===true)say('Your answers are saved.');else here();}).catch(here);}
+
+document.addEventListener('keydown',e=>{if(S.busy||S.anim||S.i<0||S.i>=Q.length||e.ctrlKey||e.metaKey||e.altKey||e.repeat)return;const n=parseInt(e.key,10);
+ const os=main.querySelectorAll('.opt');if(n>=1&&n<=os.length)os[n-1].click();});
+welcome(true);
+</script></body></html>

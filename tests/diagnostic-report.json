@@ -1,0 +1,41 @@
+{
+ "em": {
+  "name": "Write an Email",
+  "ask": "Your apartment building will close its laundry room for two weeks while the machines and the floor are repaired. The building manager, Mr. Okafor, has asked residents to write to him with any concerns before the work starts. Write to Mr. Okafor: explain how and when you use the laundry room; describe one problem the closure would cause for you; suggest another arrangement the building could make.",
+  "model": "Dear Mr. Okafor,\n\nI am writing about the plan to close the laundry room for two weeks. I live on the fourth floor and do my laundry there twice a week, usually early on Sunday morning and on Wednesday evening.\n\nA two-week closure would be difficult for me. I do not have a car, and the nearest laundromat is a twenty-minute walk away. Since I work until six every day, I could only go late in the evening, carrying heavy bags.\n\nCould the repairs be done in two stages, closing half of the machines at a time? Residents could then keep washing their clothes while the work goes on.\n\nThank you for considering this.\n\nSincerely,\nMaya"
+ },
+ "ad": {
+  "name": "Write for an Academic Discussion",
+  "ask": "Professor Lindqvist asks: Most of our lectures are now recorded and posted online within an hour of ending. Some universities have stopped asking students to attend lectures in person, while others still require it. Now that recordings are so easy to find, should universities still require students to attend lectures in person? Why or why not?",
+  "model": "Aiko is right that a recording helps, but I don’t think it settles the question. Replaying a lecture is useful for students who already understand most of it and want to check one point. The students who most need help are often the ones who don’t know what to replay, because they are not sure where they got lost. In the room, a lecturer can see confused faces and explain a point again, and a short question can save an hour of replaying. So I would keep attendance required for first-year courses, where students are still learning how to learn, and make it optional later, when they can judge for themselves what a recording can and cannot give them."
+ },
+ "lr": {
+  "name": "Listen and Repeat",
+  "ask": "Seven sentences from a staff member at a city library.",
+  "said": [
+   "The library opens at eight on weekdays.",
+   "Please return the keys to the front desk.",
+   "Children’s books are on the second floor.",
+   "If the printer stops working, call the office next door.",
+   "Visitors can borrow up to five books at a time.",
+   "Before you leave, make sure every computer in the study room is turned off.",
+   "On Saturdays the building closes early, so remind visitors about an hour before."
+  ]
+ },
+ "iv": {
+  "name": "Take an Interview",
+  "ask": "Four questions from a researcher about learning new skills.",
+  "questions": [
+   "What is a skill you learned outside school, and how did you learn it?",
+   "How do you feel when you try to learn something and it goes badly at first?",
+   "Some people say online videos are now the best way to learn a practical skill. Do you agree? Why or why not?",
+   "Thinking more broadly, is it more important for a learner to have a good teacher or to spend a lot of time on the skill? Why?"
+  ],
+  "models": [
+   "I learned to repair bicycles, mostly from a neighbor who ran a small repair shop. When I was about fifteen, my bike kept getting flat tires, and instead of paying him every time, I asked him to show me how to fix them. After that I spent most Saturday mornings in his shop. He never explained much; he just let me watch and then handed me the tools. By the end of that summer I could replace a chain and adjust the brakes, and now my friends bring their bikes to me.",
+   "Honestly, my first reaction is frustration, and sometimes I want to give up straight away. What helps is remembering that almost everything I am good at now went badly at the start. So I try to make the next attempt smaller: instead of trying the whole thing again, I pick one part and get that right. Once one piece works, the frustration usually turns into curiosity, and I want to see how far I can get.",
+   "I partly agree. Videos are excellent for seeing how something is done, and you can pause and replay a difficult step as often as you need. But they cannot see you. When I learned to cook a new dish from a video, I copied every step and it still went wrong, because nobody could tell me my pan was too hot. So I would say videos are the best way to start, but you still need someone, or at least honest feedback, to get really good.",
+   "I think time matters more in the end, but a good teacher decides whether that time is well spent. Someone can repeat a mistake for months without noticing it, and then all those hours only make the mistake stronger. A good teacher spots it early and gives you something better to repeat. So if I had to choose, I would take less time with a good teacher over more time alone, at least at the beginning."
+  ]
+ }
+}

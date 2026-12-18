@@ -1,0 +1,10 @@
+/* The install pill: Lite's coin on the night header. Not terracotta (the one terracotta button stays the page's own),
+   no green. */
+.cx-install{position:relative;margin-left:auto;display:inline-flex}
+.cx-install[hidden]{display:none !important}
+.install-chip{display:inline-flex;align-items:center;gap:7px;font-family:inherit;font-size:12px;font-weight:600;color:#f3efe6;background:#243140;border:1px solid rgba(243,239,230,.28);border-radius:999px;padding:6px 12px 6px 10px;cursor:pointer;white-space:nowrap;transition:border-color .15s,background .15s}
+.install-chip:hover{border-color:#c79a4b;background:#2c3a4a}
+.install-chip:focus-visible{outline:2px solid #c79a4b;outline-offset:2px}
+.install-how{position:absolute;right:0;top:calc(100% + 8px);z-index:5;width:max-content;max-width:min(300px,calc(100vw - 40px));background:#f3efe6;color:#1f2a33;border-radius:12px;padding:10px 14px;font-size:14px;line-height:1.45;box-shadow:0 8px 24px rgba(0,0,0,.25)}
+.install-how b{font-weight:600}
+@media print{.cx-install{display:none !important}}
