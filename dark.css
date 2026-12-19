@@ -1,0 +1,115 @@
+/* CONNECT EXAMS IN THE DARK (Ramy, 19 Dec 2026). theme.js puts data-theme and data-page on the page. Night navy ground,
+   cream writing, the same gold and terracotta. Each page has its own part below; the last part is for the tests. */
+
+/* the three icons, light or dark */
+.cx-theme{display:inline-flex;gap:2px;padding:2px;border:1px solid rgba(243,239,230,.3);border-radius:10px;flex:none;order:9}
+.cx-theme button{all:unset;box-sizing:border-box;display:grid;place-items:center;width:28px;height:26px;border-radius:7px;color:#f3efe6;cursor:pointer}
+.cx-theme button[aria-pressed="true"]{background:#f3efe6;color:#1b2530}
+.cx-theme button:focus-visible{outline:2px solid #c79a4b;outline-offset:1px}
+.cx-theme svg{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+html[data-theme="light"]:is([data-page="home"],[data-page="chooser"]) .cx-theme{border-color:#aeb7c2}
+html[data-theme="light"]:is([data-page="home"],[data-page="chooser"]) .cx-theme button{color:#1b2530}
+html[data-theme="light"]:is([data-page="home"],[data-page="chooser"]) .cx-theme button[aria-pressed="true"]{background:#1b2530;color:#f3efe6}
+html[data-page="test"] .bar .in{gap:12px} html[data-page="test"] .bar .lock{margin-right:auto}
+.bar .cx-theme{margin:-5px 0}
+@media(max-width:600px){html:is([data-page="test"],[data-page="me"]) .cx-theme{display:none}}
+@media print{.cx-theme{display:none !important}}
+
+@media screen{
+html[data-theme="dark"]{color-scheme:dark}
+
+/* THE HOME PAGE */
+html[data-theme="dark"][data-page="home"] body{background:#0f161e;color:#f3efe6}
+html[data-theme="dark"][data-page="home"] .brand .lock{box-shadow:0 0 0 1px #33404e}
+html[data-theme="dark"][data-page="home"] .menu div{background:#1a2430;box-shadow:0 6px 28px #0009,0 0 0 1px #33404e}
+html[data-theme="dark"][data-page="home"] :is(button,.gold,.solid){background:#2a3848;color:#fff}
+html[data-theme="dark"][data-page="home"] .solid{background:transparent;color:#f3efe6;border-color:#8793a0}
+html[data-theme="dark"][data-page="home"] .gold{background:#efbd60;color:#1b2530}
+html[data-theme="dark"][data-page="home"] .hero{background:linear-gradient(105deg,#131c26,#18232f)}
+html[data-theme="dark"][data-page="home"] .copy .cx-examiner{color:#b9c4cf}
+html[data-theme="dark"][data-page="home"] :is(.eyebrow,.cx-cap,.paper b,.test-row a,.num){color:#7cc3d6}
+html[data-theme="dark"][data-page="home"] .micro .only{color:#7cc3d6}
+html[data-theme="dark"][data-page="home"] .steps a{background:#172633}
+html[data-theme="dark"][data-page="home"] .steps a:nth-child(2){background:#211f36}
+html[data-theme="dark"][data-page="home"] .steps a:nth-child(3){background:#162b2a}
+html[data-theme="dark"][data-page="home"] .steps a:nth-child(4){background:#2b2618}
+html[data-theme="dark"][data-page="home"] .steps a:hover{box-shadow:inset 0 0 0 1px #7fa3c0}
+html[data-theme="dark"][data-page="home"] .steps svg{stroke:#8cc4e0}
+html[data-theme="dark"][data-page="home"] :is(.example,.access){background:#151e28}
+html[data-theme="dark"][data-page="home"] .paper{background:#1a2430;border-color:#33404e}
+html[data-theme="dark"][data-page="home"] :is(.guide,.test-row,.faq-list details,.footer){border-color:#2c3846}
+html[data-theme="dark"][data-page="home"] :is(.test-row:target,.steps:target){background:#18222d}
+html[data-theme="dark"][data-page="home"] .form input{background:#0f161e;color:#f3efe6;border-color:#5b6876}
+html[data-theme="dark"][data-page="home"] .form input::placeholder{color:#8d99a6}
+html[data-theme="dark"][data-page="home"] :is(.micro,.planned,.legal){color:#a9b4c0}
+
+/* THE TEST FINDER */
+html[data-theme="dark"][data-page="chooser"]{--ground:#0f161e;--card:#1a2430;--ink:#f3efe6;--dark:#e9e2d2;--soft:#c5ccd4;--muted:#9aa5b1;--line:#33404e;--gold:#c79a4b;--cream:#2a3646}
+html[data-theme="dark"][data-page="chooser"] header .lock path[stroke="#2b2218"]{stroke:#f3efe6}
+html[data-theme="dark"][data-page="chooser"] .lock .n{color:#b9ae9b}
+html[data-theme="dark"][data-page="chooser"] :is(.opt,.tick):hover{border-color:#6b7785}
+html[data-theme="dark"][data-page="chooser"] .tick .box{border-color:#6b7785}
+html[data-theme="dark"][data-page="chooser"] .tick[aria-checked=true] .box::after{border-color:#0f161e}
+html[data-theme="dark"][data-page="chooser"] .btn.ghost{border-color:#6b7785}
+html[data-theme="dark"][data-page="chooser"] .btn.ghost:hover{background:#243140}
+html[data-theme="dark"][data-page="chooser"] .status{border-color:#4a5666}
+html[data-theme="dark"][data-page="chooser"] :is(.card li,.card .down,.card .teach,.taste .in,.know,.out){color:#d5dbe1}
+html[data-theme="dark"][data-page="chooser"] :is(.taste,.facts div){background:#151e28}
+html[data-theme="dark"][data-page="chooser"] .check{background:#243140;color:#f3efe7}
+
+/* A STUDENT'S OWN PAGE */
+html[data-theme="dark"][data-page="me"]{--ground:#0f161e;--ink:#f3efe6;--soft:#c5ccd4;--muted:#9aa5b1;--line:#33404e;--card:#1a2430;--good:#7cc7ab;--good-soft:#1d3a31;--good-line:#2f5c4d}
+html[data-theme="dark"][data-page="me"] .bar{box-shadow:0 1px 0 #33404e}
+html[data-theme="dark"][data-page="me"] :is(.ghost,.field,.name,.dot,.now .dot,.card,.ch,.sk){background:#1a2430}
+html[data-theme="dark"][data-page="me"] .done .dot{background:var(--good-soft)}
+html[data-theme="dark"][data-page="me"] .goal .dot{background:var(--gold)}
+html[data-theme="dark"][data-page="me"] .goal .card{background:#1b2530;box-shadow:0 0 0 1px #33404e}
+html[data-theme="dark"][data-page="me"] .sk.all{background:#243140;border-color:#243140}
+html[data-theme="dark"][data-page="me"] :is(.dark,.p-done){background:#2a3848}
+html[data-theme="dark"][data-page="me"] .dark:hover{background:#34455a}
+html[data-theme="dark"][data-page="me"] .goal .dark{background:#f3efe6;color:#1b2530}
+html[data-theme="dark"][data-page="me"] .goal :is(select,input[type=date]){background:#0f161e;color:#f3efe6}
+html[data-theme="dark"][data-page="me"] .p-prog{background:#4a2a1c;color:#f0b08f}
+html[data-theme="dark"][data-page="me"] .p-not{background:#2a3646}
+html[data-theme="dark"][data-page="me"] .field::placeholder{color:#8d99a6}
+html[data-theme="dark"][data-page="me"] :is(.hi h1 em,.ch a,.state a,details.mod summary,.now .dot){color:#ec9a73}
+html[data-theme="dark"][data-page="me"] .err{color:#f0a58a}
+html[data-theme="dark"][data-page="me"] details.mod .mine{background:#223040}
+html[data-theme="dark"][data-page="me"] .cx-coach{background:#18302a;color:#cfe6dc}
+html[data-theme="dark"][data-page="me"] .cx-sample{border-color:#2f5c4d}
+
+/* THE PAGE A TEST OPENS IN */
+html[data-theme="dark"][data-page="test"]{--ground:#0f161e;--ink:#f3efe6;--soft:#c5ccd4}
+html[data-theme="dark"][data-page="test"] .bar{box-shadow:0 1px 0 #33404e}
+html[data-theme="dark"][data-page="test"] iframe{background:#0f161e}
+html[data-theme="dark"][data-page="test"] .state a{color:#ec9a73}
+html[data-theme="dark"][data-page="test"] .keep{background:#1a2430;border-color:#33404e;border-top-color:#B9542C;color:#f3efe6}
+
+/* A TEST ITSELF (the page a test opens in hands this file to the test) */
+html[data-theme="dark"][data-page="exam"]{--bg:#0f161e;--paper:#1a2430;--ink:#f3efe6;--ink-soft:#c5ccd4;--ink-faint:#8f9aa7;--line:#33404e;--line-soft:#263241;
+  --accent-ink:#f0a584;--accent-soft:#3a251c;--accent-line:#6b4331;--blue:#a9bdd4;--blue-soft:#243446;
+  --good:#7cc7ab;--good-soft:#1d3a31;--good-line:#2f5c4d;--warn:#f0a39a;--warn-soft:#43231f;
+  --shadow-sm:0 0 0 1px #2c3846;--shadow:0 0 0 1px #2c3846,0 8px 24px rgba(0,0,0,.35)}
+html[data-theme="dark"][data-page="exam"] :is(.btn.primary,.pbtn,.post.prof .av,.rate button.on){background:#3a4a5e;color:#fff}
+html[data-theme="dark"][data-page="exam"] .btn.primary:hover{background:#4a5c73}
+html[data-theme="dark"][data-page="exam"] .pbtn.rec{background:#9A3324}
+html[data-theme="dark"][data-page="exam"] :is(.qn,.q .qn){background:#44556A}
+html[data-theme="dark"][data-page="exam"] .bar{background:linear-gradient(to bottom,var(--bg) 70%,rgba(15,22,30,0))}
+html[data-theme="dark"][data-page="exam"] .cover{background:rgba(15,22,30,.97)}
+html[data-theme="dark"][data-page="exam"] .cw input:focus, html[data-theme="dark"][data-page="exam"] .cw input.cwb:focus{background:#2c4057}
+html[data-theme="dark"][data-page="exam"] .cx-word{color:#f3efe6}
+html[data-theme="dark"][data-page="exam"] svg :is([stroke="#2b2218"],[stroke="#16202B"]){stroke:#f3efe6}
+html[data-theme="dark"][data-page="exam"] svg [fill="#16202B"]{fill:#f3efe6}
+html[data-theme="dark"][data-page="exam"] svg [fill="#FFFFFF"]{fill:#1a2430}
+html[data-theme="dark"][data-page="exam"] svg [fill="#EFF1F4"]{fill:#0f161e}
+html[data-theme="dark"][data-page="exam"] svg [stroke="#D8DEE6"]{stroke:#33404e}
+html[data-theme="dark"][data-page="exam"] svg [stroke="#44556A"]{stroke:#a9bdd4}
+html[data-theme="dark"][data-page="exam"] .kc.kc-ok{background:#1b2f29}
+html[data-theme="dark"][data-page="exam"] .kc.kc-no{background:#33211e}
+html[data-theme="dark"][data-page="exam"] :is(.slot.filled,.tip){border-color:#55626f}
+html[data-theme="dark"][data-page="exam"] :is(.model .txt,.summary){color:#a8dcc6}
+html[data-theme="dark"][data-page="exam"] .model .why{color:#9ccdb9}
+html[data-theme="dark"][data-page="exam"] :is(.timeup,.micmsg){border-color:#6b4331}
+html[data-theme="dark"][data-page="exam"] .cx-coach{background:#18302a;color:#cfe6dc}
+html[data-theme="dark"][data-page="exam"] .cx-sample{border-color:#2f5c4d}
+}
