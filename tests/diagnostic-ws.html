@@ -395,7 +395,7 @@ function cxSectionCompare(label, band){
     <div><div class="n">WRITING</div><div class="t">An email and an academic discussion post · 17 min</div></div>
     <div><div class="n">SPEAKING</div><div class="t">Listen and Repeat and an interview · about 8 min</div></div>
   </div>
-  <p class="hint">Speaking records you. Your browser will ask for the microphone. We send the recordings and your writing to Connect exams for AI-assisted marking. A human examiner reviews answers that need a closer look.</p>
+  <p class="hint">Speaking records you. Your browser will ask for the microphone. We send the recordings and your writing to Connect exams for marking: AI scoring combined with human expertise.</p>
   <button class="btn primary big" id="begin" type="button">Start Writing</button>
 </section>
 
@@ -1275,7 +1275,7 @@ function cxDiagEnd(rl){
       + (r.total ? '<div class="pct">' + r.right + ' of ' + r.total + ' right</div>' : '') : '<div class="dxwait">Being marked</div>') + '</div>';
   $('sc-results').innerHTML = '<span class="eyebrow">Finished</span><h1>Your results</h1><div class="score-hero">'
     + cell('Reading', rl && rl.Reading) + cell('Listening', rl && rl.Listening) + cell('Writing') + cell('Speaking') + '</div>'
-    + '<p class="lede" style="margin:0 0 22px;">Writing and Speaking results are usually ready in about 75 minutes. If an answer needs review, we aim to finish within 24 hours of submission. We’ll email you when they’re ready.</p>'
+    + '<p class="lede" style="margin:0 0 22px;">Writing and Speaking results are typically released within 75 minutes, although some may take up to 24 hours. You will be notified by email once your results are available.</p>'
     + (MODE==='test' && /practice-ws|t3\/ws/.test(location.pathname)?'<p><b>Exam strategy · Speaking</b><br>Give your answer first. Add a reason, then a specific example. For instance, “I prefer morning classes because I concentrate better. Last term, I finished my hardest assignments before lunch.”</p>':'')
     + '<button class="btn primary big" id="dxHome" type="button">Back to your page</button>';
   $('dxHome').addEventListener('click', () => { try { parent.postMessage({cx: 'home'}, '*'); } catch(e) {} });
