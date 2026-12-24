@@ -187,6 +187,20 @@ details.mod .mine{background:#f6f2ea}
 #cxSubject>.card{margin:16px 0}
 #cxSubject .mine{white-space:normal}
 #cxSubject .lab{font-weight:600;margin-bottom:8px}
+/* the two data boxes (Ramy, 23 Dec 2026) */
+.data{max-width:620px;margin:30px auto 0}.data h1{font-family:'Instrument Serif',Georgia,serif;font-weight:400;font-size:clamp(38px,5vw,52px);line-height:1;margin:0 0 18px}
+.databox{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:24px 26px}
+.databox h2{font-size:17px;font-weight:600;margin:0 0 12px}.databox label{display:flex;gap:13px;line-height:1.5;cursor:pointer}
+.databox input{appearance:none;-webkit-appearance:none;flex:none;width:25px;height:25px;margin:0;border:2px solid #7d8993;border-radius:50%;background:#fff;cursor:pointer}
+.databox input:checked{border-color:var(--terra);background:var(--terra) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='3.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 12.5l4 4 8-9'/%3E%3C/svg%3E") center/19px no-repeat}
+.databox input:disabled{opacity:.6;cursor:default}
+.databox input:focus-visible,.databox summary:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
+.databox p{margin:10px 0 0;font-size:15px;line-height:1.5;color:var(--muted)}.databox hr{border:0;border-top:1px solid var(--line);margin:20px 0}
+.databox summary{width:fit-content;cursor:pointer;font-weight:600;color:var(--terra)}.databox .btn{margin-top:22px}.databox .ghost{margin:22px 0 0 8px}
+.datastop{width:min(400px,calc(100vw - 36px));border:0;border-radius:18px;padding:24px 26px;background:var(--card);color:var(--ink)}.datastop::backdrop{background:rgba(27,37,48,.5)}
+.datastop h2{font-size:18px;font-weight:600;margin:0}.datastop p{margin:8px 0 18px;line-height:1.5}
+.dataline{margin:26px 0 0;font-size:13px}.dataline a{color:var(--muted);text-decoration:underline;text-underline-offset:3px}
+@media (max-width:560px){.databox{padding:20px 18px}.databox .btn{width:100%}.databox .ghost{width:100%;margin-left:0;margin-top:10px}}
 /* Keep short lines together as the available width changes. */
 main :is(h1,h2,h3,p,li,summary,.s,.t,.wp,.q,.dx-line,.ghost,.btn,.dark,.wt b,.ch .r){text-wrap:balance}
 main :is(.mine,.notes li,.ask,.said li,.cx-coach p,.work p){text-wrap:pretty}
@@ -228,7 +242,24 @@ const testDay=s=>{const m=/^(\d{4})-(\d\d)-(\d\d)$/.exec(s||'');return m?new Dat
 const band=b=>(b===''||b==null)?'':Number(b).toFixed(1);
 const comparison=(section,value)=>{const x=window.cxScoreComparison&&window.cxScoreComparison(section,value);return x?'<span class="comparison">'+(x.isThreshold?'ETS: '+x.value+' / 120'+(x.nextThreshold?' (next band: '+x.nextThreshold+')':''):'ETS: '+x.value+' / 30')+'</span>':''};
 const comparisonNote='<p class="comparison-note">ETS comparison with the earlier score scale: section ranges and overall band thresholds. These practice bands are estimates, not official scores.</p>';
-let ME=null,openRep={},editTarget=false;
+let ME=null,openRep={},editTarget=false,DATA=null;
+/* THE TWO DATA BOXES (Ramy, 23 Dec 2026): once, the first time the page is opened; "Your data" at the foot of the page
+   opens them again. DATA comes only from exams_me and exams_me_save; without it (an older store) nothing is asked. */
+function took(r){ME=r;if(r&&r.data)DATA=r.data}
+function dataBoxes(){
+ const again=DATA.known;
+ paint(()=>{$('main').innerHTML='<form class="data" id="dataF" novalidate><h1>'+(again?'Your data':'Before you start')+'</h1><div class="databox"><h2>Privacy and data protection</h2><label><input type="checkbox" id="dKnown"'+(again?' checked disabled':'')+'><span>I understand that my speaking is recorded and my writing is saved so that they can be marked. My personal data is confidential and will never be sold.</span></label><hr>'
+  +'<h2>Anonymous data use</h2><label><input type="checkbox" id="dImp"'+(DATA.improve?' checked':'')+'><span>I agree that my anonymized responses may be used to develop and improve courses and assessments.</span></label><p>Optional</p><p>Choosing not to consent will not affect your access to courses, tests, or results.</p><hr>'
+  +'<details><summary>About your data</summary><p>We keep your answers and results confidential, and we never sell your data.</p><p>External processing services are used, but your name is never disclosed.</p><p>To have your recordings deleted, write to exams@celtaconnect.com.</p><p>You can change your choice on your page at any time.</p><p>If you’re under 18, a parent or guardian must agree to anonymous data use first.</p></details>'
+  +'<p class="err" id="dE" role="alert"></p><button class="btn" type="submit">'+(again?'Save':'Continue')+'</button>'+(again?'<button class="ghost" type="button" id="dBack">Back to your page</button>':'')+'</div></form>'
+  +'<dialog class="datastop" id="dStop" aria-labelledby="dStopH"><h2 id="dStopH">Privacy and data protection</h2><p>You need to check this box to use your page.</p><button class="btn" type="button" id="dOk">OK</button></dialog>';
+  if(again)$('dBack').addEventListener('click',render);
+  $('dOk').addEventListener('click',()=>{$('dStop').close();$('dKnown').focus()});
+  $('dataF').addEventListener('submit',e=>{e.preventDefault();if(!$('dKnown').checked){$('dStop').showModal();return}
+   const improve=$('dImp').checked;busy(e.target,true);
+   call('exams_me_save',{known:true,improve}).then(r=>{took(r);render();scrollTo(0,0)}).catch(err=>{busy(e.target,false);$('dKnown').disabled=again;$('dE').textContent=err.message||"That wasn't saved. Try again in a moment."})});
+ });
+}
 function stage(n,cls,title,line,right,body){
  return '<div class="stop '+cls+'"><div class="dot"'+(cls==='done'?' aria-label="Done">\u2713':'>'+n)+'</div><div class="card"><div class="row1"><div><div class="t">'+title+'</div><div class="s">'+line+'</div></div>'+(right||'')+'</div>'+(body||'')+'</div></div>';
 }
@@ -437,7 +468,8 @@ function render(){
   const ns=m.chooser.split('+').map(t=>NAMES[t]||t);
   h+='<div class="ch"><div><div class="lab">Your test finder result</div><div class="r">'+esc(ns.join(' or '))+' suits you.</div><div class="d">'+esc(day(m.chooserOn))+'</div></div><a href="chooser.html">Use the test finder again</a></div>';
  }
- paint(()=>{$('main').innerHTML=h;wire()});
+ if(DATA)h+='<p class="dataline"><a href="#" id="dataL">Your data</a></p>';
+ paint(()=>{$('main').innerHTML=h;wire();if(DATA)$('dataL').addEventListener('click',e=>{e.preventDefault();dataBoxes();scrollTo(0,0)})});
 }
 /* a redraw fades (Ramy, 14 Dec 2026: "soft fades, never a cut"): a cross-fade where the browser has one, else a fade in */
 const still=()=>window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -465,7 +497,7 @@ function wire(){
 }
 function fail(t){paint(()=>{$('main').innerHTML='<p class="state">'+t+'</p>'})}
 if(!KEY)fail('This link doesn\'t work. <a href="./#access">Get your link</a> on the home page.');
-else call('exams_me').then(r=>{ME=r;render()}).catch(err=>{
+else call('exams_me').then(r=>{took(r);if(DATA&&!DATA.known)dataBoxes();else render()}).catch(err=>{
  if(/another browser/.test(err.message||''))fail(esc(err.message).replace('the home page','<a href="./#access">the home page</a>'));
  else if(/link doesn/.test(err.message||''))fail('This link doesn\'t work. <a href="./#access">Get a new link</a> on the home page.');
  else fail('Your page didn\'t open. Check your connection and reload the page.');

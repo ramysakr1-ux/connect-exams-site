@@ -220,6 +220,7 @@ async function mock(part){
  if(!KEY){say('Open your page from the link in your email first. <a href="./#link">Get your link</a>');return}
  if(!TEST){location.replace('me');return}
  let me;try{me=await call('exams_me')}catch(err){const m=err.message||'';say(/another browser/.test(m)?m.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace('the home page','<a href="./#link">the home page</a>'):/link doesn/.test(err.message||'')?'This link doesn\'t work. <a href="./#link">Get a new link</a> on the home page.':'Your test didn\'t open. Check your connection and reload the page.');return}
+ if(me.data&&!me.data.known){location.replace('me');return}   /* the two data boxes first, once (23 Dec 2026) */
  const t=me[TEST];
  if(!t){location.replace('me');return}
  if((TEST==='mock'||TEST==='t4'||TEST==='t6'||TEST==='t8'||TEST==='t10'||TEST==='t12'||TEST==='t14'||TEST==='t16'||TEST==='t18'||TEST==='t20'||TEST==='t22'||TEST==='t24'||TEST==='t26'||TEST==='t28'||TEST==='t30')&&t.status==='Locked'){say('The full mock test is locked. <a href="me">Go to your page</a> to type your code.');return}
