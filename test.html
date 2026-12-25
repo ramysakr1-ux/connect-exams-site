@@ -213,7 +213,8 @@ async function mock(part){
  const worker=async()=>{while(next<files.length){const i=next++;out[i]=await get(files[i]);got++;loading('Loading the '+KIND+'… '+got+' of '+files.length)}};
  await Promise.all([worker(),worker(),worker()]);
  const clips={};out.slice(1).forEach(s=>Object.assign(clips,JSON.parse(s)));
- const html=reviewCopy(out[0]).replace(/cx-audio:(\d+)/g,(m,i)=>clips[i]||'');
+ // Tests 9, 11 and 13 add "?v=..." to nine recordings. Here a recording is the sound itself, not an address, and those letters stop it playing.
+ const html=reviewCopy(out[0]).replace(/for\(const id of \[[^\]]*\]\) AU\[id\] \+= '\?v=\w+';/g,'').replace(/cx-audio:(\d+)/g,(m,i)=>clips[i]||'');
  return URL.createObjectURL(new Blob([withMode(html)],{type:'text/html'}));
 }
 (async()=>{
