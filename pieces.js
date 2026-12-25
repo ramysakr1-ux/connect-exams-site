@@ -16,14 +16,17 @@ window.cxPieces=(()=>{
    return;
   }
   SEC.splice(0,SEC.length,...SEC.filter(s=>s.key===o.piece));
-  const intro=by('sc-intro'),h=intro.querySelector('h1');if(h)h.textContent+=': '+o.name;
-  const w=document.createTreeWalker(intro,NodeFilter.SHOW_TEXT);
-  while(w.nextNode()){const t=w.currentNode;t.data=t.data.replace(/Reading (?:and|&) Listening each have/g,o.name+' has').replace(/Reading (?:and|&) Listening/g,o.name);
-   if(o.piece==='reading')t.data=t.data.replace(/(?: and|,) play a recording again/g,'')}
+  const intro=by('sc-intro'),h=intro.querySelector('h1');if(h&&!/Reading (?:and|&) Listening/.test(h.textContent))h.textContent+=': '+o.name;   /* the title of a real test names both, and becomes this one */
+  const texts=[],w=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT);while(w.nextNode())if(w.currentNode.parentNode.closest('#sc-intro,footer'))texts.push(w.currentNode);
+  for(const t of texts){t.data=t.data.replace('A full-length practice test in the 2026 format','The '+o.name+' section of a practice test in the 2026 format').replace('Each section has two modules','It has two modules').replace(' Get strategies after each section and in your report.','').replace(/Reading (?:and|&) Listening each have/g,o.name+' has').replace(/Reading (?:and|&) Listening/g,o.name);
+   if(o.piece==='reading')t.data=t.data.replace(/(?: and|,) play a recording again/g,'').replace('Pause, replay audio and go back','Pause and go back')}
   const not=o.piece==='reading'?/microphone|speak aloud|headphones/i:/microphone|speak aloud/i;
   intro.querySelectorAll('.card').forEach(c=>{const li=[...c.querySelectorAll('li')],out=li.filter(x=>not.test(x.textContent));out.forEach(x=>x.remove());if(li.length&&out.length===li.length)c.remove()});
   by('cxNext').textContent=o.next?'Go on to '+o.next:'';
+  /* advice about the other skill has no place in this one */
+  const gate=window.gate;window.gate=late=>{gate(late);if(o.piece==='listening')document.querySelectorAll('#stage .gate div.tip').forEach(x=>{if(/·\s*Reading/.test(x.textContent))x.remove()})};
   const end=window.finish;window.finish=late=>{end(late);
+   if(o.piece==='reading'){document.querySelectorAll('#summary p').forEach(x=>{if(/^Exam strategy · Listening/.test(x.textContent))x.remove()});const n=document.querySelector('#timeUsed .sub');if(n)n.textContent=n.textContent.replace('Listening time includes the recordings, as on the real test. ','')}
    const all=document.querySelector('#scoreHero .overall');if(all)all.remove();   /* one skill: its band is the whole result */
    if(!o.view&&!by('cxHome'))button('Back to your page',o.next?'btn big':'btn primary big',by('cxNext'))};
   if(o.mode){const b=intro.querySelector('.modebtn[data-mode="'+o.mode+'"]');if(b)b.click()}
