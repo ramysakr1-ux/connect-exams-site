@@ -244,9 +244,7 @@ const NAMES={IELTS:'IELTS',TOEFL:'TOEFL iBT',PTE:'PTE Academic'};
 const day=iso=>{const d=new Date(iso);return isNaN(d)?'':d.toLocaleDateString('en-US',{month:'long',day:'numeric'})};
 const testDay=s=>{const m=/^(\d{4})-(\d\d)-(\d\d)$/.exec(s||'');return m?new Date(+m[1],m[2]-1,+m[3]).toLocaleDateString('en-US',{weekday:'long',month:'long',day:'numeric'}).replace(/ (\d+)$/,'\u00a0$1'):''};
 const band=b=>(b===''||b==null)?'':Number(b).toFixed(1);
-/* EVERY READING AND LISTENING FIGURE IS A RANGE (Ramy, 25 Dec 2026; no card or line says "estimate"). The rule and the words are in tests/score-estimate.js (cxEst).
-   Reading and Listening show a range: half a band either side on a full test, one band on the short Diagnostic.
-   The overall figure has the same width as its sections. Writing and Speaking stay one figure.
+/* EVERY FIGURE IS ONE BAND (Ramy, 25 Dec 2026: no range, and no card or line says "estimate"). The rule and the words are in tests/score-estimate.js (cxEst).
    A Reading or Listening section below the chance line has no band in the store (the key is missing): it reads
    "3.0 or lower", and the overall figure counts it at 3.0 and reads "x or lower". A part saved before section
    bands existed (14 Dec) has no keys either; it is told apart because a part with nothing above the line is saved
@@ -266,7 +264,7 @@ function skCell(n,b,half,cls,state,old){
  const line=has(b)?(old?EST.oldLine(n,b,0):''):(state==='none'&&n==='Overall')?EST.words.overallNone:'';
  return '<div class="sk'+(cls||'')+(fig&&!has(b)?' none':'')+'"><div class="lab">'+n+'</div><div class="scoreline"><div class="b">'+esc(fig)+'</div>'+(line?'<span class="comparison">'+esc(line)+'</span>':'')+'</div></div>';
 }
-/* the four cells and the overall one. half is the range: 0.5, or 1 for the Diagnostic (which prints no old-scale line) */
+/* the four cells and the overall one. half is 0.5, or 1 for the Diagnostic (which prints no old-scale line) */
 function fiveCells(t,half){
  const parts=t.parts||{},wsb=(parts.ws&&parts.ws.bands)||{},rl=rlOf(t),all=overallOf(t),old=half<1;
  const top=!all?skCell('Overall',null,half,' all','none'):all.low?'<div class="sk all none"><div class="lab">Overall</div><div class="scoreline"><div class="b">'+esc(EST.lowText(all.band))+'</div></div></div>':skCell('Overall',all.band,half,' all','',old);
@@ -336,17 +334,17 @@ function showFix(mark,source,target){
 }
 
 /* The sentence under the cells. It names a highest skill and a skill to focus on only when the gap between them is
-   wider than the range (half a band on a full test, one band on the Diagnostic); closer than that, the figures
+   wider than half a band on a full test, or one band on the Diagnostic; closer than that, the figures
    cannot rank the skills. lows: the sections below the chance line, which are always the place to start. */
 function fourSummary(bands,focus,rlHalf,lows){
  lows=lows||[];
  const rows=['Reading','Listening','Writing','Speaking'].filter(k=>!lows.includes(k)).map(k=>[k,Number(bands[k]),k==='Reading'||k==='Listening'?rlHalf:0]).filter(x=>x[1]>0);
  if(rows.length+lows.length!==4)return '';
  const lo=Math.min(...rows.map(x=>x[1])),hi=Math.max(...rows.map(x=>x[1]));
- const at=v=>rows.filter(x=>x[1]===v),fig=x=>'<span class="nb">'+EST.text(x[1],x[2])+'</span>';   // a range stays on one line
+ const at=v=>rows.filter(x=>x[1]===v),fig=x=>'<span class="nb">'+EST.text(x[1],x[2])+'</span>';   // a figure stays on one line
  const and=a=>new Intl.ListFormat('en-US').format(a),list=v=>and(at(v).map(x=>x[0]+' ('+fig(x)+')'));
  const line=lows.length?'Start with '+and(lows)+': there were too few right answers there to place you exactly.'
-  :lo===hi?'All four skills are at about band '+hi.toFixed(1)+'.'
+  :lo===hi?'All four skills are at band '+hi.toFixed(1)+'.'
   :hi-lo<=Math.max(rlHalf,.5)?'Your four skills are close: between band '+lo.toFixed(1)+' and band '+hi.toFixed(1)+'.'
   :'Your highest '+(at(hi).length===1?'band is ':'bands are ')+list(hi)+'. Focus on '+list(lo)+' next.';
  return '<div class="work"><h3>Your performance</h3><p>'+line+'</p>'+(focus?'<p><b>Recommended practice</b><br>Start with '+esc(focus)+'.</p>':'')+'</div>';

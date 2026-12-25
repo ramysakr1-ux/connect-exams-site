@@ -527,7 +527,7 @@ const DATA = {"meta":{"test":"Diagnostic","title":"Reading & Listening"},"sectio
      in 10 or more): such a section reads "3.0 or lower". After the lower module the estimate stops at band 4.5; after the upper module it stays
      at band 4 or above only when Module 2 itself was answered at or above its own chance line.
      CEFR: 6 C2, 5-5.5 C1, 4-4.5 B2, 3-3.5 B1, 2-2.5 A2, 1-1.5 A1.
-     Every figure is shown as a range: one band either side in this short test.
+     Every figure is one band.
      The overall figure is the average of the sections in this file, rounded to the nearest
      half band, labelled e.g. "Reading & Listening average", with a note that a full TOEFL overall
      averages all four sections (source D). With a section below the chance line it reads "x or lower".
@@ -1387,7 +1387,7 @@ function finish(timedOut){
   const overall = cxEst.average(per.map(p => p.band));   // none when a section is below the chance line; the cards work out their own
   if(!CX_VIEW) try { if(parent !== window){ parent.postMessage({cx: 'record', part: 'rl', rec: cxRecord(per, timedOut)}, '*'); parent.postMessage({cx: 'result', part: 'rl', band: cxEst.partBand(per.map(p => p.band)), bands: Object.fromEntries(per.map(p => [p.sec.name, p.band]))}, '*'); } } catch(e) {}   // Connect exams: tell the student's page
   if(CX_DIAG && !CX_VIEW){ cxDiagDone(); return; }   // the diagnostic: no results and no key here
-  $('scoreHero').innerHTML = cxEst.hero(per, overall, 1);   // one band either side: this test is short
+  $('scoreHero').innerHTML = cxEst.hero(per, overall, 1);   // 1: the short Diagnostic, no old-scale line
   $('estNote').innerHTML = cxEst.note(1, per);
 
   // the encouraging summary

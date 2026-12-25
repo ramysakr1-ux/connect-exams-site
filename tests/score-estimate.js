@@ -12,18 +12,17 @@
      line as often as a guesser, and "nothing" would also take away the overall figure. In every test here the table
      reads the highest score under the line as band 3.0 or less, and guessing can only lift a score, so the limit is
      true for all of them (section() reports any test where it would not be: see `over`). Only null is stored.
-   - AFTER THE EASIER MODULE the middle of the range stops at band 4.5 (that module carries nothing above B2, and B2
-     is 4 to 4.5). The range itself may reach 5.0: the module cannot show more, which is not proof there is no more.
+   - AFTER THE EASIER MODULE the band stops at 4.5 (that module carries nothing above B2, and B2 is 4 to 4.5).
    - AFTER THE HARDER MODULE the estimate stays at band 4 or above only when Module 2 itself was answered at or above
      its own chance line. Reaching the harder module and then guessing is not B2 evidence.
-   - A RANGE, NOT ONE FIGURE. No measurement-error data exists, so this is a rule of thumb from the test's length:
-     half a band either side on a full test; one band either side on the short Diagnostic, for its sections, its
-     average and its overall figure alike (an average must not look more exact than its parts). Clipped to 1.0-6.0.
-     The range is worked out when a figure is shown; only the middle band is stored.
+   - ONE BAND, NOT A RANGE (Ramy, 25 Dec 2026, the last word that day): a range says the scoring is not known, just as
+     the word estimate did. `half` no longer widens anything; it only tells the short Diagnostic (1) from a full test
+     (0.5), because the Diagnostic prints no old-scale line and the summary on the student's page needs a wider gap
+     there before it ranks two skills.
    - AN AVERAGE WITH A SECTION BELOW THE LINE counts that section at LOW and is shown as "x or lower".
    - THE WORDS (Ramy, 25 Dec 2026, later the same day): no card, list line or badge says "estimate", and there is no
-     warning sentence; the range says it. A figure converted to the earlier 0-30 or 0-120 scale says "about" (the
-     middle band's row of ETS's comparison; the whole range's span was too wide to mean anything). How the band is
+     warning sentence. A figure converted to the earlier 0-30 or 0-120 scale says "about" (the
+     band's row of ETS's comparison). How the band is
      worked out is told once, in the note under the results. The Diagnostic prints no old-scale line at all: a
      starting band is all it claims. */
 (function (global) {
@@ -77,23 +76,15 @@
   function earlier(per) {
     return !!per && per.some(p => { if (!p.rows || !p.sec) return false; const now = fresh(p.sec, p.rows, (p.route && p.route.stage) || 'upper').band; return (has(now) ? Number(now) : null) !== (has(p.band) ? Number(p.band) : null); });
   }
-  function range(band, half) {
-    if (!has(band)) return null;
-    const b = Number(band), h = Number(half) || 0;
-    return [Math.max(1, b - h), Math.min(6, b + h)];
-  }
-  /* "3.5–4.5", a single "4.0" when half is 0, or "No band" */
-  function text(band, half) {
-    const r = range(band, half);
-    return !r ? NONE : r[0] === r[1] ? one(r[0]) : one(r[0]) + DASH + one(r[1]);
-  }
+  /* "4.0", or "No band" */
+  const text = band => has(band) ? one(band) : NONE;
   /* "3.0 or lower": a section below the chance line, or an average that counts one */
   const lowText = band => one(has(band) ? band : LOW) + ' or lower';
   const words = t => '<span style="display:inline-block;font-size:.62em;line-height:1.25;white-space:nowrap">' + t + '</span>';
-  /* the same for a big figure: a range never breaks, and words are set smaller than a figure. On a test page a
+  /* the same for a big figure: a figure never breaks, and words are set smaller than a figure. On a test page a
      section with no band is always one below the chance line. */
   function html(band, half) {
-    return has(band) ? '<span style="white-space:nowrap">' + text(band, half) + '</span>' : words(lowText());
+    return has(band) ? '<span style="white-space:nowrap">' + text(band) + '</span>' : words(lowText());
   }
   /* a Reading or Listening cell at the end of Writing and Speaking. The test page prints this inside its big figure
      and closes the box itself, so the "About x / 30" line is opened here as the next line of the cell. */
@@ -116,7 +107,7 @@
     const got = bands.filter(has);
     return got.length ? Math.max(1, half2(got.reduce((a, b) => a + Number(b), 0) / got.length)) : 1;
   }
-  /* the old-scale figures for the middle band: "18–21" of 30 for a section (its row of ETS's comparison), "72–85" of
+  /* the old-scale figures for a band: "18–21" of 30 for a section (its row of ETS's comparison), "72–85" of
      120 overall (the band's threshold to one below the next band's). */
   function oldScale(sectionName, band) {
     const look = global.cxScoreComparison, x = has(band) && look ? look(sectionName, Number(band)) : null;
@@ -151,15 +142,15 @@
       + '<div class="score overall"' + (all.low ? ' style="flex-basis:260px"' : '') + '><div class="lab">' + esc(per.map(p => p.sec.name).join(' & ')) + ' average</div><div class="big">' + (all.low ? words(lowText(all.band)) : html(all.band, half)) + '</div>'
       + '<div class="pct">' + (all.low ? WORDS.overallLow : 'A full TOEFL overall score averages all four sections' + (per.length < 4 ? '; this test has ' + many + '.' : '.')) + '</div></div>';
   }
-  /* the note under the results: how the band is worked out (the one place the word estimate is used). half is 1 on the short Diagnostic. per (the same list as
+  /* the note under the results: how the band is worked out. half is 1 on the short Diagnostic. per (the same list as
      hero's) lets a report saved under the earlier rule say so. */
   function note(half, per) {
     return (earlier(per) ? WORDS.earlier : '')
       + 'Bands run from 1 to 6 in half steps, as on the TOEFL iBT since January 2026. '
       + 'We count your right answers, turn your share into a score out of 30 (our own step) and read the band from the table ETS published to link its old 0\u201330 scores to the new bands. '
-      + (half >= 1 ? 'This short test gives a starting band, so every range is one band either side. ' : 'One practice test gives an estimate, so we show a range of half a band either side. ')
-      + 'Module 2 counts too: after the easier module the middle of the range stops at band 4.5, and after the harder module it stays at band 4 or above when you answer that module better than guessing would. '
+      + (half >= 1 ? 'This short test gives a starting band. ' : '')
+      + 'Module 2 counts too: after the easier module the band stops at 4.5, and after the harder module it stays at band 4 or above when you answer that module better than guessing would. '
       + 'A score that guessing alone could reach is too low to place exactly, so it reads \u201c' + lowText() + '\u201d.';
   }
-  global.cxEst = { line, section, forRows, earlier, range, text, lowText, html, endCell, average, overall, partBand, oldScale, oldLine, hero, note, has, words: WORDS, table: TABLE, low: LOW };
+  global.cxEst = { line, section, forRows, earlier, text, lowText, html, endCell, average, overall, partBand, oldScale, oldLine, hero, note, has, words: WORDS, table: TABLE, low: LOW };
 })(typeof window === 'undefined' ? globalThis : window);
