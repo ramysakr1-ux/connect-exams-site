@@ -283,7 +283,7 @@ function overallOf(t){
 const allText=(all,half)=>all.low?EST.lowText(all.band):EST.text(all.band,half);
 const doneWords=(all,rough)=>!all?'Done':'Done · '+(rough?'starting band ':'')+'<span class="nb">'+allText(all,rough?1:.5)+'</span>';   // HTML: the figure stays on one line
 const doneBadge=(all,rough)=>!all||all.low?'':'<div class="bd">'+esc(allText(all,rough?1:.5))+'</div>';
-const comparisonNote=old=>old?'<p class="comparison-note">'+esc(EST.words.old)+'</p>':'';   // the Diagnostic prints no old-scale figure, so it has no note
+const comparisonNote=cells=>/class="comparison">About /.test(cells)?'<p class="comparison-note">'+esc(EST.words.old)+'</p>':'';   // only under cells that print a figure out of 30 or 120 (the Diagnostic prints none)
 let ME=null,openRep={},editTarget=false,DATA=null;
 /* THE TWO DATA BOXES (Ramy, 23 Dec 2026): once, the first time the page is opened; "Your data" at the foot of the page
    opens them again. DATA comes only from exams_me and exams_me_save; without it (an older store) nothing is asked. */
@@ -363,7 +363,8 @@ function markingStage(n,name,id,t){
 function report(which,t){
  if(!openRep[which])return '';
  const parts=t.parts,bands=Object.assign({},parts.rl&&parts.rl.bands,parts.ws&&parts.ws.bands);
- let h='<div class="four"><div class="sk4">'+fiveCells(t,.5)+'</div>'+comparisonNote(true);
+ const cells=fiveCells(t,.5);
+ let h='<div class="four"><div class="sk4">'+cells+'</div>'+comparisonNote(cells);
  const rep=REPS[which];
  if(rep==='error')h+='<p class="err">Your report didn\'t open. Try again in a moment.</p>';
  else if(rep&&rep!=='loading'){const w=weakest(rep);h+=fourSummary(bands,w[0]?.name,.5,lowsOf(t));
@@ -390,7 +391,7 @@ function diagStop(dx,isNow){
  const wait=n=>'<div class="sk"><div class="lab">'+n+'</div><div class="wait">Being marked</div></div>';
  if(/^Done/.test(st)){
   const all=overallOf(dx);
-  let body='<div class="four">'+rough+'<div class="sk4">'+fiveCells(dx,1)+'</div>'+comparisonNote(false);
+  let body='<div class="four">'+rough+'<div class="sk4">'+fiveCells(dx,1)+'</div>';
   loadDiag();
   if(DXREP==='error')body+='<p class="err">Your report didn\'t open. Try again in a moment.</p>';
   else if(DXREP&&DXREP!=='loading'&&DXTXT){body+=diagReport(DXREP,DXTXT);if(DXREP.rl)body+='<div class="act"><a class="ghost" href="test.html?v=42#diagnostic-rl-report">Review Reading and Listening answers</a></div>';}
@@ -398,7 +399,7 @@ function diagStop(dx,isNow){
  }
  if(st==='Being marked'){
   return stage(1,isNow?'now':'','Diagnostic','<b>Being marked</b> · Reading and Listening done','',
-   '<div class="four">'+rough+'<div class="sk4 dx4">'+['Reading','Listening'].map(k=>{const v=rlOf(dx)[k];return typeof v==='number'?skCell(k,v,1):skCell(k,null,1,'',v)}).join('')+wait('Writing')+wait('Speaking')+'</div>'+comparisonNote(false)
+   '<div class="four">'+rough+'<div class="sk4 dx4">'+['Reading','Listening'].map(k=>{const v=rlOf(dx)[k];return typeof v==='number'?skCell(k,v,1):skCell(k,null,1,'',v)}).join('')+wait('Writing')+wait('Speaking')+'</div>'
    +'<p class="dx-when">'+reviewTiming(ws)+'</p></div>');
  }
  const go=st==='In progress'?'Continue the diagnostic':'Start the diagnostic';
