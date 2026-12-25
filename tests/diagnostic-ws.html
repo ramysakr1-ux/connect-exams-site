@@ -334,7 +334,7 @@
 
 function cxSectionCompare(label, band){
   const section = /^(Reading|Listening|Writing|Speaking)/.exec(label), x = section && window.cxScoreComparison(section[1], band);
-  return x ? 'Estimate: about ' + x.value + ' / 30' : '';
+  return x ? 'About ' + x.value + ' / 30' : '';
 }
 </script>
 <style>

@@ -244,13 +244,13 @@ const NAMES={IELTS:'IELTS',TOEFL:'TOEFL iBT',PTE:'PTE Academic'};
 const day=iso=>{const d=new Date(iso);return isNaN(d)?'':d.toLocaleDateString('en-US',{month:'long',day:'numeric'})};
 const testDay=s=>{const m=/^(\d{4})-(\d\d)-(\d\d)$/.exec(s||'');return m?new Date(+m[1],m[2]-1,+m[3]).toLocaleDateString('en-US',{weekday:'long',month:'long',day:'numeric'}).replace(/ (\d+)$/,'\u00a0$1'):''};
 const band=b=>(b===''||b==null)?'':Number(b).toFixed(1);
-/* EVERY FIGURE IS AN ESTIMATE (Ramy, 25 Dec 2026). The rule and the words are in tests/score-estimate.js (cxEst).
+/* EVERY READING AND LISTENING FIGURE IS A RANGE (Ramy, 25 Dec 2026; no card or line says "estimate"). The rule and the words are in tests/score-estimate.js (cxEst).
    Reading and Listening show a range: half a band either side on a full test, one band on the short Diagnostic.
    The overall figure has the same width as its sections. Writing and Speaking stay one figure.
    A Reading or Listening section below the chance line has no band in the store (the key is missing): it reads
    "3.0 or lower", and the overall figure counts it at 3.0 and reads "x or lower". A part saved before section
    bands existed (14 Dec) has no keys either; it is told apart because a part with nothing above the line is saved
-   as 1, and it reads "No estimate". The Diagnostic shows no figures out of 30 or 120. */
+   as 1, and it reads "No band". The Diagnostic shows no figures out of 30 or 120. */
 if(!window.cxEst){document.getElementById('state').textContent='Your page didn\u2019t open fully. Check your connection, then reload the page.';throw new Error('tests/score-estimate.js did not load')}
 const EST=window.cxEst,has=b=>!(b===''||b==null);
 /* each of Reading and Listening for a test: its band, 'low' (below the chance line), 'none' (never recorded), or '' (part not done) */
@@ -281,9 +281,9 @@ function overallOf(t){
  return EST.overall(four.map(v=>v==='low'?null:v));
 }
 const allText=(all,half)=>all.low?EST.lowText(all.band):EST.text(all.band,half);
-const doneWords=(all,rough)=>!all?'Done':'Done · '+(rough?'first rough band ':'estimate ')+'<span class="nb">'+allText(all,rough?1:.5)+'</span>';   // HTML: the figure stays on one line
+const doneWords=(all,rough)=>!all?'Done':'Done · '+(rough?'starting band ':'')+'<span class="nb">'+allText(all,rough?1:.5)+'</span>';   // HTML: the figure stays on one line
 const doneBadge=(all,rough)=>!all||all.low?'':'<div class="bd">'+esc(allText(all,rough?1:.5))+'</div>';
-const comparisonNote=old=>'<p class="comparison-note">'+esc(EST.words.every+(old?' '+EST.words.old:''))+'</p>';
+const comparisonNote=old=>old?'<p class="comparison-note">'+esc(EST.words.old)+'</p>':'';   // the Diagnostic prints no old-scale figure, so it has no note
 let ME=null,openRep={},editTarget=false,DATA=null;
 /* THE TWO DATA BOXES (Ramy, 23 Dec 2026): once, the first time the page is opened; "Your data" at the foot of the page
    opens them again. DATA comes only from exams_me and exams_me_save; without it (an older store) nothing is asked. */
@@ -348,7 +348,7 @@ function fourSummary(bands,focus,rlHalf,lows){
  const line=lows.length?'Start with '+and(lows)+': there were too few right answers there to place you exactly.'
   :lo===hi?'All four skills are at about band '+hi.toFixed(1)+'.'
   :hi-lo<=Math.max(rlHalf,.5)?'Your four skills are close: between band '+lo.toFixed(1)+' and band '+hi.toFixed(1)+'.'
-  :'Your highest '+(at(hi).length===1?'estimate is ':'estimates are ')+list(hi)+'. Focus on '+list(lo)+' next.';
+  :'Your highest '+(at(hi).length===1?'band is ':'bands are ')+list(hi)+'. Focus on '+list(lo)+' next.';
  return '<div class="work"><h3>Your performance</h3><p>'+line+'</p>'+(focus?'<p><b>Recommended practice</b><br>Start with '+esc(focus)+'.</p>':'')+'</div>';
 }
 function reviewTiming(ws){
@@ -386,7 +386,7 @@ function loadDiag(){
 }
 function diagStop(dx,isNow){
  const p=dx.parts||{},rl=p.rl||{},ws=p.ws||{},st=dx.status||'Not started',upnext='<span class="pill p-prog">Up next</span>';
- const rough='<div class="lab rough">'+EST.words.rough+'</div>';   // the short Diagnostic claims no more than this
+ const rough='<div class="lab rough">'+EST.words.starting+'</div>';   // the short Diagnostic claims no more than this
  const wait=n=>'<div class="sk"><div class="lab">'+n+'</div><div class="wait">Being marked</div></div>';
  if(/^Done/.test(st)){
   const all=overallOf(dx);

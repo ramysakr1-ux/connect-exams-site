@@ -21,16 +21,18 @@
      average and its overall figure alike (an average must not look more exact than its parts). Clipped to 1.0-6.0.
      The range is worked out when a figure is shown; only the middle band is stored.
    - AN AVERAGE WITH A SECTION BELOW THE LINE counts that section at LOW and is shown as "x or lower".
-   - EVERY FIGURE SAYS ESTIMATE. The old-scale line gives the middle band's row of ETS's comparison with "about"
-     (the whole range's span was too wide to mean anything). The Diagnostic prints no old-scale line at all: a first
-     rough band is all it claims. */
+   - THE WORDS (Ramy, 25 Dec 2026, later the same day): no card, list line or badge says "estimate", and there is no
+     warning sentence; the range says it. A figure converted to the earlier 0-30 or 0-120 scale says "about" (the
+     middle band's row of ETS's comparison; the whole range's span was too wide to mean anything). How the band is
+     worked out is told once, in the note under the results. The Diagnostic prints no old-scale line at all: a
+     starting band is all it claims. */
 (function (global) {
   const TABLE = {
     reading:   [[6,29],[5.5,27],[5,24],[4.5,22],[4,18],[3.5,12],[3,6],[2.5,4],[2,3],[1.5,2],[1,0]],
     listening: [[6,28],[5.5,26],[5,22],[4.5,20],[4,17],[3.5,13],[3,9],[2.5,6],[2,4],[1.5,2],[1,0]]
   };
   const LOWER_CAP = 4.5, UPPER_FLOOR = 4, GUESS = 0.25, RARE = 0.10, LOW = 3;
-  const NONE = 'No estimate', DASH = '\u2013';
+  const NONE = 'No band', DASH = '\u2013';
   const has = b => !(b === null || b === undefined || b === '') && isFinite(Number(b));
   const one = n => Number(n).toFixed(1);
   const half2 = v => Math.round(v * 2) / 2;
@@ -80,7 +82,7 @@
     const b = Number(band), h = Number(half) || 0;
     return [Math.max(1, b - h), Math.min(6, b + h)];
   }
-  /* "3.5–4.5", a single "4.0" when half is 0, or "No estimate" */
+  /* "3.5–4.5", a single "4.0" when half is 0, or "No band" */
   function text(band, half) {
     const r = range(band, half);
     return !r ? NONE : r[0] === r[1] ? one(r[0]) : one(r[0]) + DASH + one(r[1]);
@@ -94,7 +96,7 @@
     return has(band) ? '<span style="white-space:nowrap">' + text(band, half) + '</span>' : words(lowText());
   }
   /* a Reading or Listening cell at the end of Writing and Speaking. The test page prints this inside its big figure
-     and closes the box itself, so the "Estimate: about x / 30" line is opened here as the next line of the cell. */
+     and closes the box itself, so the "About x / 30" line is opened here as the next line of the cell. */
   function endCell(sectionName, band, half) {
     const old = has(band) ? oldLine(sectionName, band, half) : '';
     return html(band, half) + (old ? '</div><div class="pct">' + old : '');
@@ -122,18 +124,17 @@
     if (x.isThreshold) return { value: parseInt(x.value, 10) + DASH + (x.nextThreshold ? parseInt(x.nextThreshold, 10) - 1 : 120), scale: 120 };
     return { value: String(x.value), scale: 30 };
   }
-  /* "Estimate: about 18–21 / 30". Nothing on the short Diagnostic (half 1 or more). */
+  /* "About 18–21 / 30". Nothing on the short Diagnostic (half 1 or more). */
   function oldLine(sectionName, band, half) {
     const x = Number(half) >= 1 ? null : oldScale(sectionName, band);
-    return x ? 'Estimate: about ' + x.value + ' / ' + x.scale : '';
+    return x ? 'About ' + x.value + ' / ' + x.scale : '';
   }
   const WORDS = {
     none: NONE,
     few: 'Too few right answers to place you more exactly.',
-    overallNone: 'An overall estimate needs a band in every section.',
-    overallLow: 'Estimate. A section had too few right answers to place exactly, so this is the highest the average could be.',
-    rough: 'A first rough band',
-    every: 'Every figure here is an estimate from a practice test, not an official TOEFL score.',
+    overallNone: 'An overall band needs a band in every section.',
+    overallLow: 'A section had too few right answers to place exactly, so this is the highest the average could be.',
+    starting: 'Your starting band',
     old: 'The figures out of 30 and 120 use the comparison ETS published with its earlier score scale.',
     earlier: 'This report keeps the bands it was first given, under our earlier rule. The rule we use now is this. '
   };
@@ -148,17 +149,17 @@
         + (has(p.band) ? (old ? '<div class="pct">' + old + '</div>' : '') + '<div class="pct">' + p.right + ' of ' + p.total + ' right</div>'
           : '<div class="pct">' + p.right + ' of ' + p.total + ' right. ' + WORDS.few + '</div>') + '</div>'; }).join('')
       + '<div class="score overall"' + (all.low ? ' style="flex-basis:260px"' : '') + '><div class="lab">' + esc(per.map(p => p.sec.name).join(' & ')) + ' average</div><div class="big">' + (all.low ? words(lowText(all.band)) : html(all.band, half)) + '</div>'
-      + '<div class="pct">' + (all.low ? WORDS.overallLow : 'Estimate. A full TOEFL overall score averages all four sections' + (per.length < 4 ? '; this test has ' + many + '.' : '.')) + '</div></div>';
+      + '<div class="pct">' + (all.low ? WORDS.overallLow : 'A full TOEFL overall score averages all four sections' + (per.length < 4 ? '; this test has ' + many + '.' : '.')) + '</div></div>';
   }
-  /* the note under the results: how the estimate is made. half is 1 on the short Diagnostic. per (the same list as
+  /* the note under the results: how the band is worked out (the one place the word estimate is used). half is 1 on the short Diagnostic. per (the same list as
      hero's) lets a report saved under the earlier rule say so. */
   function note(half, per) {
     return (earlier(per) ? WORDS.earlier : '')
-      + 'Bands run from 1 to 6 in half steps, as on the TOEFL iBT since January 2026. These are <b>estimates</b> from one practice test, not official scores. '
-      + 'We turn your share of right answers into a score out of 30 (our own step) and read the band from the table ETS published to link its old 0\u201330 scores to the new bands. '
-      + (half >= 1 ? 'This short test gives a first rough band, so every range is one band either side. ' : 'One test cannot be exact, so we show a range of half a band either side. ')
+      + 'Bands run from 1 to 6 in half steps, as on the TOEFL iBT since January 2026. '
+      + 'We count your right answers, turn your share into a score out of 30 (our own step) and read the band from the table ETS published to link its old 0\u201330 scores to the new bands. '
+      + (half >= 1 ? 'This short test gives a starting band, so every range is one band either side. ' : 'One practice test gives an estimate, so we show a range of half a band either side. ')
       + 'Module 2 counts too: after the easier module the middle of the range stops at band 4.5, and after the harder module it stays at band 4 or above when you answer that module better than guessing would. '
-      + 'A score that guessing alone could reach is too low to place exactly, so it reads \u201c' + lowText() + '\u201d. The real test may differ.';
+      + 'A score that guessing alone could reach is too low to place exactly, so it reads \u201c' + lowText() + '\u201d.';
   }
   global.cxEst = { line, section, forRows, earlier, range, text, lowText, html, endCell, average, overall, partBand, oldScale, oldLine, hero, note, has, words: WORDS, table: TABLE, low: LOW };
 })(typeof window === 'undefined' ? globalThis : window);
