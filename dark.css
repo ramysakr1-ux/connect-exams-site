@@ -12,7 +12,7 @@ html[data-theme="light"]:is([data-page="home"],[data-page="chooser"]) .cx-theme 
 html[data-theme="light"]:is([data-page="home"],[data-page="chooser"]) .cx-theme button[aria-pressed="true"]{background:#1b2530;color:#f3efe6}
 html[data-page="test"] .bar .in{gap:12px} html[data-page="test"] .bar .lock{margin-right:auto}
 .bar .cx-theme{margin:-5px 0}
-@media(max-width:600px){html:is([data-page="test"],[data-page="me"]) .cx-theme{display:none}}
+@media(max-width:600px){html:is([data-page="test"],[data-page="me"],[data-page="teacher"]) .cx-theme{display:none}}
 @media print{.cx-theme{display:none !important}}
 
 @media screen{
@@ -77,6 +77,16 @@ html[data-theme="dark"][data-page="me"] .err{color:#f0a58a}
 html[data-theme="dark"][data-page="me"] details.mod .mine{background:#223040}
 html[data-theme="dark"][data-page="me"] .cx-coach{background:#18302a;color:#cfe6dc}
 html[data-theme="dark"][data-page="me"] .cx-sample{border-color:#2f5c4d}
+
+/* THE TEACHER'S PAGE */
+html[data-theme="dark"][data-page="teacher"]{--ground:#0f161e;--ink:#f3efe6;--soft:#c5ccd4;--muted:#9aa5b1;--line:#33404e;--card:#1a2430;--good:#7cc7ab;--good-soft:#1d3a31;--good-ink:#a8dcc6;--err:#f0a58a}
+html[data-theme="dark"][data-page="teacher"] .bar{box-shadow:0 1px 0 #33404e}
+html[data-theme="dark"][data-page="teacher"] .release{box-shadow:inset 0 0 0 1px #33404e}
+html[data-theme="dark"][data-page="teacher"] .pill{background:#2a3646}
+html[data-theme="dark"][data-page="teacher"] .p-new{background:#4a2a1c;color:#f0b08f}
+html[data-theme="dark"][data-page="teacher"] .p-ok{background:var(--good-soft);color:var(--good-ink)}
+html[data-theme="dark"][data-page="teacher"] .tabs a[aria-current]{background:#f3efe6;border-color:#f3efe6;color:#1b2530}
+html[data-theme="dark"][data-page="teacher"] :is(h1 em,.state a,.back:hover,.link:hover){color:#ec9a73}
 
 /* THE PAGE A TEST OPENS IN */
 html[data-theme="dark"][data-page="test"]{--ground:#0f161e;--ink:#f3efe6;--soft:#c5ccd4}

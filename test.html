@@ -53,7 +53,8 @@ iframe.in{opacity:1}
    recording to the store as its own call (exams_diag_upload, never more than about 1 MB each), then the writing
    (exams_diag_submit). Connect marks them; the store holds the result until it releases it.
    ONE CODE FOR BOTH (Ramy, 14 Dec 2026): the practice test is opened by the same code as the full mock test. */
-const CX_STORE='https://script.google.com/macros/s/AKfycbz5ESCtTg6kIDNCf7ynt1fB0tOSVusgOUiMub9-wEZunwQ2uTw2wzz1vmbHxzbvpG-eyA/exec';
+/* the test copy on this computer has its own store (tools/class-copy); on the live site this is always the real one */
+const CX_STORE=(/^(127\.0\.0\.1|localhost|[a-z0-9-]+\.localhost)$/.test(location.hostname)&&window.CX_STORE_TEST)||'https://script.google.com/macros/s/AKfycbz5ESCtTg6kIDNCf7ynt1fB0tOSVusgOUiMub9-wEZunwQ2uTw2wzz1vmbHxzbvpG-eyA/exec';
 const $=id=>document.getElementById(id);
 let KEY='';try{KEY=localStorage.getItem('cx-me')||''}catch(e){}
 /* one browser per link (Ramy, 14 Dec 2026): this browser's own token, made once and kept; the store holds a link to the first browser that opens it */
@@ -69,7 +70,7 @@ const loading=t=>{$('loadT').textContent=t;$('load').classList.remove('out');$('
 function loaded(){const l=$('load');if(frame)frame.classList.add('in');l.classList.add('out');setTimeout(()=>{l.hidden=true},250)}
 const want=(location.hash.match(/^#(practice|mock|diagnostic|t3|t4|t5|t6|t7|t8|t9|t10|t11|t12|t13|t14|t15|t16|t17|t18|t19|t20|t21|t22|t23|t24|t25|t26|t27|t28|t29|t30)(?:-(rl|ws))?(-report)?$/)||[]);
 const TEST=want[1]||'',FORCE=want[2]||'';
-let practiceMode='',frame=null,PART='',sentKey='',REC=null,NEXT=false;
+let HELD=false,practiceMode='',frame=null,PART='',sentKey='',REC=null,NEXT=false;
 window.addEventListener('hashchange',()=>location.reload());
 const bandKey=(band,bands)=>JSON.stringify([Number(band),Object.fromEntries(Object.entries(bands||{}).map(([k,v])=>[k,v===''||v==null?null:Number(v)]))]);
 /* PRACTICE TESTS ARE LOCKED TOO (Ramy, 18 Dec 2026). Like the mocks, their parts come from the store, only for a student
@@ -101,6 +102,8 @@ async function settled(){for(let i=0;i<120&&!recFailed&&(inflight.size||recBusy|
    newer band takes over; Go on waits until it is saved */
 let bandWant=null,bandOk=true,bandRun=null;
 const pause=ms=>new Promise(r=>setTimeout(r,ms));
+/* a whole class opens a test in the same minute: a busy store is asked again, up to 4 tries, about 4 s apart, not all at once */
+async function patient(op,body){for(let i=0;;i++){try{return await call(op,body)}catch(e){if(i===3||!/store is busy/.test(e.message||''))throw e;await pause(3000+Math.random()*2000)}}}
 function saveBand(d){bandWant=d;bandOk=false;bandRun=track((async()=>{
  for(let i=0;i<4;i++){if(bandWant!==d)return;
   try{await call('exams_progress',{test:TEST,part:PART,state:'done',band:d.band,bands:d.bands||{}});if(bandWant===d)bandOk=true;return}
@@ -172,7 +175,7 @@ async function diagSend(d){
   const rl={},p=(me[TEST]&&me[TEST].parts.rl)||{};
   let rec=null;try{rec=(await call('exams_report',{test:TEST})).rl}catch(e){}
   ['Reading','Listening'].forEach(k=>{const b=p.bands&&p.bands[k];if(b===''||b==null)return;const ts=rec&&rec.sum&&Array.isArray(rec.sum.tasks)?rec.sum.tasks.filter(t=>t.sec===k):[];
-   rl[k]={band:Number(b),right:ts.reduce((a,t)=>a+t.right,0),total:ts.reduce((a,t)=>a+t.total,0)}});
+   rl[k]=p.score&&p.score[k]&&!ts.length?{band:Number(b),right:p.score[k].right,total:p.score[k].total}:{band:Number(b),right:ts.reduce((a,t)=>a+t.right,0),total:ts.reduce((a,t)=>a+t.total,0)}});
   diagBusy=false; tell({cx:'diag-sent',ok:true,rl});
  }catch(e){tell({cx:'diag-sent',ok:false,error:/another browser|link doesn/.test(e&&e.message||'')?e.message:''})}
  finally{diagBusy=false}
@@ -194,10 +197,23 @@ function reviewCopy(html){
   .replaceAll("Your Writing and Speaking results will be available in about 75 minutes. We’ll email you when they’re ready.",DONE)
   .replaceAll("Writing and Speaking results are usually ready in about 75 minutes. If an answer needs review, we aim to finish within 24 hours of submission. We’ll email you when they’re ready.",DONE);
 }
+/* A TEST FROM A TEACHER (25 Dec 2026): while the teacher keeps the answers, the store takes the key and the explanations
+   out of the test and sets CX_HELD in it. What is left to do here is the wording around it. */
+const HELD_LINE='Your teacher has your answers. You will go over them together.';
+const heldCopy=html=>{const at=html.includes('window.CX_HELD=true')?html.lastIndexOf('</body>'):-1;
+ return at<0?html:html.slice(0,at)+'<style>#cxHeld{background:#1b2530;color:#f3efe6;border-radius:14px;padding:18px 22px;margin:0 0 22px;font-size:17px;line-height:1.5}</style><script>('+heldPage+')('+JSON.stringify(HELD_LINE)+')<\/script>'+html.slice(at)};
+/* runs inside the test, after its own script */
+function heldPage(line){
+ const by=id=>document.getElementById(id);
+ document.querySelectorAll('.modebtn').forEach(b=>{const t=b.querySelector('span');if(t)t.textContent=b.dataset.mode==='practice'?'You can pause the clock and play a recording again.':'The clock runs as on the real test.'});
+ if(by('scoreHero')&&typeof window.finish==='function'){const end=window.finish;window.finish=late=>{end(late);if(by('cxHome'))return;
+  const b=document.createElement('button');b.type='button';b.id='cxHome';b.className='btn big';b.textContent='Back to your page';b.addEventListener('click',()=>parent.postMessage({cx:'home'},'*'));by('cxNext').after(b)}}
+ if(typeof window.cxDiagEnd==='function'){const end=window.cxDiagEnd;window.cxDiagEnd=rl=>{end(rl);const p=document.createElement('p');p.id='cxHeld';p.textContent=line;by('dxHome').before(p)}}
+}
 // A packed page has no address of its own, so the mode the student chose in Reading is handed to Writing this way.
 const withMode=html=>practiceMode?html.replace('<head>','<head><script>window.cxSearch="?mode='+practiceMode+'"<\/script>'):html;
 async function mock(part){
- const get=f=>call('exams_mock_file',{file:f,test:TEST}).then(r=>r.data);
+ const get=f=>patient('exams_mock_file',{file:f,test:TEST}).then(r=>r.data);
  loading('Loading the '+KIND+'…');
  // Versioned assets are staged before this page is published. Existing sessions and cached pages keep their original files.
  const modern=TEST!=='mock'&&TEST!=='t4',id=TEST==='practice'?'t1':TEST;
@@ -214,17 +230,18 @@ async function mock(part){
  await Promise.all([worker(),worker(),worker()]);
  const clips={};out.slice(1).forEach(s=>Object.assign(clips,JSON.parse(s)));
  const html=reviewCopy(out[0]).replace(/cx-audio:(\d+)/g,(m,i)=>clips[i]||'');
- return URL.createObjectURL(new Blob([withMode(html)],{type:'text/html'}));
+ return URL.createObjectURL(new Blob([withMode(heldCopy(html))],{type:'text/html'}));
 }
 (async()=>{
  if(!KEY){say('Open your page from the link in your email first. <a href="./#link">Get your link</a>');return}
  if(!TEST){location.replace('me');return}
- let me;try{me=await call('exams_me')}catch(err){const m=err.message||'';say(/another browser/.test(m)?m.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace('the home page','<a href="./#link">the home page</a>'):/link doesn/.test(err.message||'')?'This link doesn\'t work. <a href="./#link">Get a new link</a> on the home page.':'Your test didn\'t open. Check your connection and reload the page.');return}
+ let me;try{me=await patient('exams_me')}catch(err){const m=err.message||'';say(/another browser/.test(m)?m.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace('the home page','<a href="./#link">the home page</a>'):/link doesn/.test(err.message||'')?'This link doesn\'t work. <a href="./#link">Get a new link</a> on the home page.':'Your test didn\'t open. Check your connection and reload the page.');return}
  if(me.data&&!me.data.known){location.replace('me');return}   /* the two data boxes first, once (23 Dec 2026) */
- const t=me[TEST];
+ const t=me[TEST];HELD=!!(t&&t.held);
+ const LEFT=!!(t&&want[3]&&t.parts.rl&&t.parts.rl.score&&t.status==='Locked');   /* finished in a class the student has left: only its report opens */
  if(!t){location.replace('me');return}
- if((TEST==='mock'||TEST==='t4'||TEST==='t6'||TEST==='t8'||TEST==='t10'||TEST==='t12'||TEST==='t14'||TEST==='t16'||TEST==='t18'||TEST==='t20'||TEST==='t22'||TEST==='t24'||TEST==='t26'||TEST==='t28'||TEST==='t30')&&t.status==='Locked'){say('The full mock test is locked. <a href="me">Go to your page</a> to type your code.');return}
- if((TEST==='practice'||TEST==='t3'||TEST==='t5'||TEST==='t7'||TEST==='t9'||TEST==='t11'||TEST==='t13'||TEST==='t15'||TEST==='t17'||TEST==='t19'||TEST==='t21'||TEST==='t23'||TEST==='t25'||TEST==='t27'||TEST==='t29')&&t.status==='Locked'){say('The practice test is locked. <a href="me">Go to your page</a> to type your code.');return}
+ if((TEST==='mock'||TEST==='t4'||TEST==='t6'||TEST==='t8'||TEST==='t10'||TEST==='t12'||TEST==='t14'||TEST==='t16'||TEST==='t18'||TEST==='t20'||TEST==='t22'||TEST==='t24'||TEST==='t26'||TEST==='t28'||TEST==='t30')&&t.status==='Locked'&&!LEFT){say('The full mock test is locked. <a href="me">Go to your page</a> to type your code.');return}
+ if((TEST==='practice'||TEST==='t3'||TEST==='t5'||TEST==='t7'||TEST==='t9'||TEST==='t11'||TEST==='t13'||TEST==='t15'||TEST==='t17'||TEST==='t19'||TEST==='t21'||TEST==='t23'||TEST==='t25'||TEST==='t27'||TEST==='t29')&&t.status==='Locked'&&!LEFT){say('The practice test is locked. <a href="me">Go to your page</a> to type your code.');return}
  if(TEST==='diagnostic'){
   if(FORCE==='rl'&&want[3]&&/^Done:/.test(t.status)){
    PART='rl';
@@ -239,11 +256,13 @@ async function mock(part){
  if(PART==='ws' && !want[3] && (t.status==='Being marked'||/^Done/.test(t.status))){location.replace('me');return}
  if(PART==='ws' && !want[3] && !t.parts.rl?.band){location.replace('me');return}
  if((TEST==='practice'||TEST==='t3'||TEST==='t5'||TEST==='t7'||TEST==='t9'||TEST==='t11'||TEST==='t13'||TEST==='t15'||TEST==='t17'||TEST==='t19'||TEST==='t21'||TEST==='t23'||TEST==='t25'||TEST==='t27'||TEST==='t29') && PART==='ws' && !want[3] && t.parts.rl && t.parts.rl.report){
-  try{const prev=(await call('exams_report',{test:TEST})).rl;if(prev && ['test','practice'].includes(prev.mode)) practiceMode=prev.mode}catch(e){}
+  if(HELD)practiceMode=t.parts.rl.mode||'';
+  else try{const prev=(await call('exams_report',{test:TEST})).rl;if(prev && ['test','practice'].includes(prev.mode)) practiceMode=prev.mode}catch(e){}
  }
- NEXT=PART==='rl'&&!(t.parts.ws&&t.parts.ws.band);
+ NEXT=PART==='rl'&&!LEFT&&!(t.parts.ws&&t.parts.ws.band);
  if(want[3]){
   try{REC=(await call('exams_report',{test:TEST}))[PART]||null}catch(err){REC=null}
+  if(!REC&&HELD){say((me.class&&me.class.tests[TEST]?HELD_LINE:'The answers to this test are not open.')+' <a href="me">Go to your page</a>.');return}
   if(!REC&&want[3]){say('Your report didn\'t open. <a href="me">Go to your page</a> and try again.');return}
   if(REC){recLast=JSON.stringify(REC);if(p.band)sentKey=bandKey(p.band,p.bands)}
  }

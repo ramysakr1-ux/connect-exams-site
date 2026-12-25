@@ -201,6 +201,11 @@ details.mod .mine{background:#f6f2ea}
 .datastop h2{font-size:18px;font-weight:600;margin:0}.datastop p{margin:8px 0 18px;line-height:1.5}
 .dataline{margin:26px 0 0;font-size:13px}.dataline a{color:var(--muted);text-decoration:underline;text-underline-offset:3px}
 @media (max-width:560px){.databox{padding:20px 18px}.databox .btn{width:100%}.databox .ghost{width:100%;margin-left:0;margin-top:10px}}
+/* a class (25 Dec 2026): the tests a teacher gave, and the box that stands in for a report the teacher still keeps */
+.hi .cls{margin:10px 0 0;font-size:16px;color:var(--soft)}
+.held{background:var(--night);color:var(--cream);border-radius:12px;padding:13px 16px;margin:12px 0 0;font-size:15px;line-height:1.45}
+html[data-theme="dark"] .held{background:#243140}
+.sk .rt{font-size:13px;font-weight:600;color:var(--muted)}
 /* Keep short lines together as the available width changes. */
 main :is(h1,h2,h3,p,li,summary,.s,.t,.wp,.q,.dx-line,.ghost,.btn,.dark,.wt b,.ch .r){text-wrap:balance}
 main :is(.mine,.notes li,.ask,.said li,.cx-coach p,.work p){text-wrap:pretty}
@@ -221,7 +226,8 @@ main :is(.cx-coach,.work) p>b:first-child+br{display:none}
    THE STUDENT'S PAGE (Ramy, 14 Dec 2026). Opened from the emailed link, exams.celtaconnect.com/me#<key>. The key is the
    only credential: it stays after the #, so it never reaches a server; it is kept in this browser (cx-me) so the tests and
    the chooser can report back to the same page. The store never sends the email address back. */
-const CX_STORE='https://script.google.com/macros/s/AKfycbz5ESCtTg6kIDNCf7ynt1fB0tOSVusgOUiMub9-wEZunwQ2uTw2wzz1vmbHxzbvpG-eyA/exec';
+/* the test copy on this computer has its own store (tools/class-copy); on the live site this is always the real one */
+const CX_STORE=(/^(127\.0\.0\.1|localhost|[a-z0-9-]+\.localhost)$/.test(location.hostname)&&window.CX_STORE_TEST)||'https://script.google.com/macros/s/AKfycbz5ESCtTg6kIDNCf7ynt1fB0tOSVusgOUiMub9-wEZunwQ2uTw2wzz1vmbHxzbvpG-eyA/exec';
 const ARC='<svg class="arcbg" viewBox="0 0 120 120" fill="none" aria-hidden="true"><path d="M56.1 42.2 A 24 24 0 1 0 56.1 77.8" stroke="#c79a4b" stroke-width="12" stroke-linecap="round"/><path d="M96.1 42.2 A 24 24 0 1 0 96.1 77.8" stroke="#f3efe6" stroke-width="12" stroke-linecap="round"/></svg>';
 const $=id=>document.getElementById(id);
 const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -242,7 +248,7 @@ const testDay=s=>{const m=/^(\d{4})-(\d\d)-(\d\d)$/.exec(s||'');return m?new Dat
 const band=b=>(b===''||b==null)?'':Number(b).toFixed(1);
 const comparison=(section,value)=>{const x=window.cxScoreComparison&&window.cxScoreComparison(section,value);return x?'<span class="comparison">'+(x.isThreshold?'ETS: '+x.value+' / 120'+(x.nextThreshold?' (next band: '+x.nextThreshold+')':''):'ETS: '+x.value+' / 30')+'</span>':''};
 const comparisonNote='<p class="comparison-note">ETS comparison with the earlier score scale: section ranges and overall band thresholds. These practice bands are estimates, not official scores.</p>';
-let ME=null,openRep={},editTarget=false,DATA=null;
+let ME=null,SEQ=0,openRep={},editTarget=false,DATA=null;
 /* THE TWO DATA BOXES (Ramy, 23 Dec 2026): once, the first time the page is opened; "Your data" at the foot of the page
    opens them again. DATA comes only from exams_me and exams_me_save; without it (an older store) nothing is asked. */
 function took(r){ME=r;if(r&&r.data)DATA=r.data}
@@ -261,6 +267,7 @@ function dataBoxes(){
  });
 }
 function stage(n,cls,title,line,right,body){
+ if(ME.class)n=++SEQ;   /* the teacher's tests come first, so a class member's path is numbered as it is drawn */
  return '<div class="stop '+cls+'"><div class="dot"'+(cls==='done'?' aria-label="Done">\u2713':'>'+n)+'</div><div class="card"><div class="row1"><div><div class="t">'+title+'</div><div class="s">'+line+'</div></div>'+(right||'')+'</div>'+(body||'')+'</div></div>';
 }
 function lastAt(parts){return ['rl','ws'].map(k=>parts[k]&&parts[k].band?parts[k].at:'').filter(Boolean).sort().pop()||''}
@@ -278,7 +285,8 @@ function weakest(rep){
 const tipText=t=>{t=String(t||'').replace(/^[^:]{2,40}:\s+/,'');return t.charAt(0).toUpperCase()+t.slice(1)};
 function partButtons(which,parts,cls){
  const t=which==='p'?'practice':which==='m'?'mock':which;
- return ['rl','ws'].filter(k=>parts[k]&&parts[k].band&&parts[k].report).map(k=>'<a class="'+(cls||'ghost')+'" href="test.html?v=41#'+t+'-'+k+'-report">'+PARTS[k]+' report</a>').join('');
+ if(ME[t]&&ME[t].held)return '';
+ return ['rl','ws'].filter(k=>parts[k]&&parts[k].band&&parts[k].report).map(k=>'<a class="'+(cls||'ghost')+'" href="test.html?v=42#'+t+'-'+k+'-report">'+PARTS[k]+' report</a>').join('');
 }
 function showFix(mark,source,target){
  const f=mark?.fix, text=String(source||'').replace(/\s+/g,' ').trim();
@@ -328,6 +336,32 @@ function openReport(which){
   call('exams_report',{test:which==='p'?'practice':which==='m'?'mock':which}).then(r=>{REPS[which]=r||{}}).catch(()=>{REPS[which]='error'}).then(render)}
  render();
 }
+/* ---- a class (25 Dec 2026): the tests the teacher gave come first. While the teacher keeps the answers (held), a test
+   shows its bands and one sentence; once they are open it is the same report as everybody's. ---- */
+const given=()=>ME.class?Object.keys(ME.class.tests||{}).filter(id=>ME[id]).sort((a,b)=>String(ME.class.tests[b].at).localeCompare(String(ME.class.tests[a].at))):[];
+const BUY='<div class="buy"><button class="dark" type="button" disabled>Buy this test</button><span class="soon">Buying opens soon.</span></div>';
+const toDo=t=>t.status==='Not started'||t.status==='In progress';
+function heldScore(t){
+ const bands=Object.assign({},t.parts.rl&&t.parts.rl.bands,t.parts.ws&&t.parts.ws.bands),done=/^Done/.test(t.status),marked=t.status==='Being marked',score=(t.parts.rl&&t.parts.rl.score)||{};
+ const cell=(n,b,cls)=>'<div class="sk'+(cls||'')+'"><div class="lab">'+n+'</div>'+(b?'<div class="scoreline"><div class="b">'+esc(band(b))+'</div>'+comparison(n,b)+'</div>'+(score[n]?'<div class="rt">'+score[n].right+' of '+score[n].total+' right</div>':''):'<div class="wait">'+(marked?'Being marked':'Not finished')+'</div>')+'</div>';
+ return '<div class="four"><div class="sk4'+(done?'':' dx4')+'">'+(done?cell('Overall',t.status.slice(6),' all'):'')+['Reading','Listening','Writing','Speaking'].map(s=>cell(s,bands[s])).join('')+'</div>'+comparisonNote+(t.held?'<p class="held">'+(given().some(id=>ME[id]===t)?'Your teacher has your answers. You will go over them together.':'The answers to this test are not open.')+'</p>':'')+'</div>';
+}
+/* a class test after the student left the class: its scores stay, and so do its answers if they are open */
+const past=t=>t.status==='Locked'?!!(t.parts.rl&&t.parts.rl.score&&t.parts.rl.band):!!t.held;
+function classTest(id,isNow,num){
+ const t=ME[id],n=id==='practice'?1:id==='mock'?2:+id.slice(1),title=(n%2?'Practice test ':'Full mock test ')+n,which=n===1?'p':n===2?'m':id;
+ const rl=t.parts.rl&&t.parts.rl.band;
+ if(/^Done/.test(t.status)){
+  const on='<b>'+esc(t.status)+'</b> · '+esc(day(lastAt(t.parts))),big='<div class="bd">'+esc(t.status.slice(6))+'</div>';
+  if(t.held)return stage(num,'done',title,on,big,heldScore(t));
+  return stage(0,'done',title,on,big,'<div class="dx-line">You can see the answers and explanations.</div>'+(openRep[which]?'':'<div class="act"><button class="ghost" type="button" data-rep="'+which+'">See your report</button></div>')+report(which,t));
+ }
+ if(t.status==='Being marked')return t.held?stage(num,'',title,'<b>Being marked</b> · Reading and Listening complete','','<p class="dx-line">'+reviewTiming(t.parts.ws)+'</p>'+heldScore(t)):markingStage(0,title,which,t);
+ if(t.status==='Locked')return stage(num,'',title,'<b>Locked</b> · Reading and Listening done','',heldScore(t)+(t.held?'':'<div class="act">'+partButtons(which,t.parts)+'</div>')+BUY);
+ const line=rl?'Reading and Listening done. Writing and Speaking next.':n%2?'Choose Learn as you go or Timed.':'Timed, in one sitting, without help.';
+ return stage(0,isNow?'now':'',title,'<b>'+esc(t.status)+'</b>',isNow?'<span class="pill p-prog">Up next</span>':'','<div class="dx-line">'+line+'</div>'
+  +'<div class="act"><button class="'+(isNow?'btn wide':'dark')+'" type="button" data-go="'+id+'">'+(t.status==='In progress'?'Continue ':'Start ')+title.toLowerCase()+'</button>'+partButtons(which,t.parts)+'</div>'+(rl&&t.held?heldScore(t):''));
+}
 /* ---- the diagnostic ---- */
 let DXREP=null,DXTXT=null;   // her report (exams_report) and the tasks' words (tests/diagnostic-report.json)
 function loadDiag(){
@@ -344,7 +378,7 @@ function diagStop(dx,isNow){
   let body='<div class="four"><div class="sk4">'+cell('Overall',all,' all')+['Reading','Listening','Writing','Speaking'].map(k=>cell(k,bs[k])).join('')+'</div>'+comparisonNote;
   loadDiag();
   if(DXREP==='error')body+='<p class="err">Your report didn\'t open. Try again in a moment.</p>';
-  else if(DXREP&&DXREP!=='loading'&&DXTXT){body+=diagReport(DXREP,DXTXT);if(DXREP.rl)body+='<div class="act"><a class="ghost" href="test.html?v=41#diagnostic-rl-report">Review Reading and Listening answers</a></div>';}
+  else if(DXREP&&DXREP!=='loading'&&DXTXT){body+=diagReport(DXREP,DXTXT);if(DXREP.rl)body+='<div class="act"><a class="ghost" href="test.html?v=42#diagnostic-rl-report">Review Reading and Listening answers</a></div>';}
   return stage(1,'done','Diagnostic','<b>Done · '+esc(all)+'</b> · '+esc(day(ws.at||rl.at)),'<div class="bd">'+esc(all)+'</div>',body+'</div>');
  }
  if(st==='Being marked'){
@@ -395,26 +429,31 @@ function diagReport(rep,T){
  return h;
 }
 function render(){
- const m=ME,name=m.name;
+ const m=ME,name=m.name;SEQ=0;
+ if(m.role==='teacher'&&location.hash!=='#own'){location.replace('teacher.html');return}
+ const mine=given(),first=mine.find(id=>toDo(m[id]));
  if(name){$('who').hidden=false;$('whoN').textContent=name;$('whoA').textContent=name.charAt(0).toUpperCase()}
  const pr=m.practice,mo=m.mock;
  const pDone=/^Done/.test(pr.status),mDone=/^Done/.test(mo.status),mOpen=mo.status!=='Locked';
  const dx=m.diagnostic||{status:'Not started',parts:{}},dDone=/^Done/.test(dx.status),pOpen=pr.status!=='Locked';
- const now=!dDone?'d':(pOpen&&!pDone)?'p':(mOpen&&!mDone?'m':m.t3&&m.t3.status!=='Locked'&&!/^Done/.test(m.t3.status)?'t3':m.t4&&m.t4.status!=='Locked'&&!/^Done/.test(m.t4.status)?'t4':['t5','t6','t7','t8','t9','t10','t11','t12','t13','t14','t15','t16','t17','t18','t19','t20','t21','t22','t23','t24','t25','t26','t27','t28','t29','t30'].find(id=>m[id]&&m[id].status!=='Locked'&&!/^Done/.test(m[id].status))||'');
+ const now=first?'class':!dDone?'d':(pOpen&&!pDone)?'p':(mOpen&&!mDone?'m':m.t3&&m.t3.status!=='Locked'&&!/^Done/.test(m.t3.status)?'t3':m.t4&&m.t4.status!=='Locked'&&!/^Done/.test(m.t4.status)?'t4':['t5','t6','t7','t8','t9','t10','t11','t12','t13','t14','t15','t16','t17','t18','t19','t20','t21','t22','t23','t24','t25','t26','t27','t28','t29','t30'].find(id=>m[id]&&m[id].status!=='Locked'&&!/^Done/.test(m[id].status))||'');
  /* one code box, on the first locked test (Ramy, 15 Dec 2026: a code opens only the tests it names, so any test may be the locked one) */
  const firstLocked=[['p',pr],['m',mo],['t3',m.t3],['t4',m.t4],['t5',m.t5],['t6',m.t6],['t7',m.t7],['t8',m.t8],['t9',m.t9],['t10',m.t10],['t11',m.t11],['t12',m.t12],['t13',m.t13],['t14',m.t14],['t15',m.t15],['t16',m.t16],['t17',m.t17],['t18',m.t18],['t19',m.t19],['t20',m.t20],['t21',m.t21],['t22',m.t22],['t23',m.t23],['t24',m.t24],['t25',m.t25],['t26',m.t26],['t27',m.t27],['t28',m.t28],['t29',m.t29],['t30',m.t30]].find(x=>x[1]&&x[1].status==='Locked');
  const boxAt=firstLocked?firstLocked[0]:'';
  const codeBox='<div class="code"><label for="cd">Have a code? Type it here.</label><form id="codeF"><input class="field" id="cd" placeholder="Your code" autocomplete="off" maxlength="40"><button class="dark" type="submit">Unlock</button></form><p class="err" id="codeE"></p></div>';
  /* PAYING OPENS THE TEST, NO CODE (Ramy, 15 Dec 2026): each locked test has its own Buy button; a code (a gift, a school) is a small link under the path */
- const buy='<div class="buy"><button class="dark" type="button" disabled>Buy this test</button><span class="soon">Buying opens soon.</span></div>';
+ const buy=BUY;
  const btn=(cls,act,txt,more)=>'<div class="act"><button class="'+cls+'" type="button" data-go="'+act+'">'+txt+'</button>'+(more||'')+'</div>';
- let h='<div class="hi"><div class="lab">Your TOEFL page</div><h1>'+(name?'Hello, <em>'+esc(name)+'.</em>':'Welcome.')+'</h1></div>';
+ let h='<div class="hi"><div class="lab">Your TOEFL page</div><h1>'+(name?'Hello, <em>'+esc(name)+'.</em>':'Welcome.')+'</h1>'+(m.role==='teacher'?'<p class="cls"><a href="teacher.html" style="text-decoration:underline;text-underline-offset:4px">Back to your class</a></p>':'')+(m.class?'<p class="cls">'+esc(m.class.name)+(m.class.teacher?', with '+esc(m.class.teacher):'')+'</p>':'')+'</div>';
  if(!name)h+='<div class="name"><label for="fn">What is your first name?</label><form id="nameF"><input class="field" id="fn" autocomplete="given-name" placeholder="First name" maxlength="40"><button class="dark" type="submit">Save</button></form><p class="err" id="nameE"></p></div>';
- h+='<div class="sec"><h2>Your path</h2></div><div class="c">';
+ if(m.class)h+='<div class="sec"><h2>From your teacher</h2></div>'+(mine.length?'<div class="c">'+mine.map(id=>classTest(id,id===first)).join('')+'</div>':'<p class="s">Your teacher hasn’t given you a test yet.</p>');
+ SEQ=0;h+='<div class="sec"><h2>Your path</h2></div><div class="c">';
  h+=diagStop(m.diagnostic,now==='d');
  /* the practice test */
  const upnext='<span class="pill p-prog">Up next</span>';
- if(pr.status==='Being marked')h+=markingStage(2,'Practice test 1','p',pr);
+ if(mine.includes('practice')){}
+ else if(past(pr))h+=classTest('practice',false,2);
+ else if(pr.status==='Being marked')h+=markingStage(2,'Practice test 1','p',pr);
  else if(pDone){
   h+=stage(2,'done','Practice test 1','<b>'+esc(pr.status)+'</b> · '+esc(day(lastAt(pr.parts))),'<div class="bd">'+esc(pr.status.slice(6))+'</div>',(openRep.p?'':'<div class="act"><button class="ghost" type="button" data-rep="p">See your report</button></div>')+report('p',pr));
  }else{
@@ -425,7 +464,9 @@ function render(){
   else h+=stage(2,now==='p'?'now':'','Practice test 1','<b>'+esc(pr.status)+'</b>'+note,now==='p'?upnext:'','<div class="dx-line">Learn as you go with clues, pauses and replays, or choose Timed for advice after each section.</div>'+btn(now==='p'?'btn wide':'dark','practice',go,partButtons('p',pr.parts)));
  }
  /* the full mock test */
- if(!mOpen){
+ if(mine.includes('mock')){}
+ else if(past(mo))h+=classTest('mock',false,3);
+ else if(!mOpen){
   h+=stage(3,'','Full mock test 2','<b>Locked</b>','',buy);
  }else if(mo.status==='Being marked'){h+=markingStage(3,'Full mock test 2','m',mo);
  }else if(mDone){
@@ -437,7 +478,8 @@ function render(){
   h+=stage(3,now==='m'?'now':'','Full mock test 2','<b>'+esc(mo.status)+'</b>'+note,now==='m'?upnext:'',btn(now==='m'?'btn wide':'dark','mock',go,partButtons('m',mo.parts)));
  }
  for(const [id,num,title] of [['t3',4,'Practice test 3'],['t4',5,'Full mock test 4'],['t5',6,'Practice test 5'],['t6',7,'Full mock test 6'],['t7',8,'Practice test 7'],['t8',9,'Full mock test 8'],['t9',10,'Practice test 9'],['t10',11,'Full mock test 10'],['t11',12,'Practice test 11'],['t12',13,'Full mock test 12'],['t13',14,'Practice test 13'],['t14',15,'Full mock test 14'],['t15',16,'Practice test 15'],['t16',17,'Full mock test 16'],['t17',18,'Practice test 17'],['t18',19,'Full mock test 18'],['t19',20,'Practice test 19'],['t20',21,'Full mock test 20'],['t21',22,'Practice test 21'],['t22',23,'Full mock test 22'],['t23',24,'Practice test 23'],['t24',25,'Full mock test 24'],['t25',26,'Practice test 25'],['t26',27,'Full mock test 26'],['t27',28,'Practice test 27'],['t28',29,'Full mock test 28'],['t29',30,'Practice test 29'],['t30',31,'Full mock test 30']]){
-  const t=m[id];if(!t)continue;
+  const t=m[id];if(!t||mine.includes(id))continue;
+  if(past(t)){h+=classTest(id,false,num);continue}
   const done=/^Done/.test(t.status),locked=t.status==='Locked',current=now===id;
   const status='<b>'+esc(t.status)+'</b>';
   if(t.status==='Being marked'){h+=markingStage(num,title,id,t);continue}
@@ -491,7 +533,7 @@ function wire(){
  const tgF=$('tgF');
  if(tgF)tgF.addEventListener('submit',e=>{e.preventDefault();busy(tgF,true);
   call('exams_me_save',{target:$('tgB').value,testday:$('tgD').value}).then(r=>{ME=r;editTarget=false;render()}).catch(err=>{busy(tgF,false);$('tgE').textContent=err.message||"That wasn't saved. Try again in a moment."})});
- document.querySelectorAll('[data-go]').forEach(b=>b.addEventListener('click',()=>{location.href='test.html?v=41#'+b.dataset.go}));
+ document.querySelectorAll('[data-go]').forEach(b=>b.addEventListener('click',()=>{location.href='test.html?v=42#'+b.dataset.go}));
  document.querySelectorAll('[data-rep]').forEach(b=>b.addEventListener('click',()=>openReport(b.dataset.rep)));
  document.querySelectorAll('[data-tg]').forEach(a=>a.addEventListener('click',e=>{e.preventDefault();editTarget=true;render()}));
 }
