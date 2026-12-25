@@ -38,10 +38,13 @@ iframe.in{opacity:1}
 .keep button{margin-top:10px;background:var(--terra);color:#fff;border:0;border-radius:999px;padding:10px 20px;font:inherit;font-weight:600;cursor:pointer}
 @media (prefers-reduced-motion:reduce){.load .tile{animation:none}iframe,.load{transition:none}}
 </style>
-<link rel="stylesheet" href="/dark.css?v=1"></head><body>
+<link rel="stylesheet" href="/dark.css?v=2"></head><body>
 <div class="bar"><div class="in"><a class="lock" href="./" aria-label="Connect exams, home page"><svg viewBox="0 0 120 120" fill="none" aria-hidden="true"><path d="M56.1 42.2 A 24 24 0 1 0 56.1 77.8" stroke="#c79a4b" stroke-width="12" stroke-linecap="round"/><path d="M96.1 42.2 A 24 24 0 1 0 96.1 77.8" stroke="#f3efe6" stroke-width="12" stroke-linecap="round"/></svg><span class="w">Connect</span><span class="r"></span><span class="n">EXAMS</span></a><a class="back" href="me">Your page</a></div></div>
 <p class="state" id="state" hidden></p>
 <div class="load" id="load" role="status"><span class="tile"><svg viewBox="0 0 120 120" fill="none" aria-hidden="true"><path d="M56.1 42.2 A 24 24 0 1 0 56.1 77.8" stroke="#c79a4b" stroke-width="12" stroke-linecap="round"/><path d="M96.1 42.2 A 24 24 0 1 0 96.1 77.8" stroke="#f3efe6" stroke-width="12" stroke-linecap="round"/></svg></span><p id="loadT">Opening your test…</p></div>
+<script src="tests/score-comparison.js"></script>
+<script src="tests/score-estimate.js?v=1"></script>
+<script src="tests/score-fix.js?v=1"></script>
 <div class="keep" id="keep" role="alert" hidden><b id="keepT">Your Reading and Listening results haven’t finished saving.</b><br>Check your connection, then try again.<br><button type="button" id="keepGo">Try again</button></div>
 <script>
 /* THE TEST HOLDER (Ramy, 14 Dec 2026). test.html#practice or #mock, opened from the student's page.
@@ -86,11 +89,11 @@ const KIND=PRACTICE?'practice test':'full mock test';
    says which is on. A test that cannot be reached stays light. */
 function cxDress(){try{const d=frame&&frame.contentDocument;if(!d||!d.documentElement)return;const r=d.documentElement;
  r.setAttribute('data-page','exam');r.setAttribute('data-theme',window.cxThemeDark&&cxThemeDark()?'dark':'light');
- if(!d.getElementById('cx-dark')){const l=d.createElement('link');l.id='cx-dark';l.rel='stylesheet';l.href=location.origin+'/dark.css?v=1';(d.head||r).appendChild(l)}}catch(e){}}
+ if(!d.getElementById('cx-dark')){const l=d.createElement('link');l.id='cx-dark';l.rel='stylesheet';l.href=location.origin+'/dark.css?v=2';(d.head||r).appendChild(l)}}catch(e){}}
 document.addEventListener('cx-theme',cxDress);
 function mount(src){
  frame=document.createElement('iframe');frame.title=(TEST==='mock'||TEST==='t4'||TEST==='t6'||TEST==='t8'||TEST==='t10'||TEST==='t12'||TEST==='t14'||TEST==='t16'||TEST==='t18'||TEST==='t20'||TEST==='t22'||TEST==='t24'||TEST==='t26'||TEST==='t28'||TEST==='t30')?'Full mock test':TEST==='diagnostic'?'Diagnostic':'Practice test';
- frame.allow='microphone; autoplay; fullscreen';frame.src=src+(src.startsWith('blob:')?'':'?v=2026121704'+(practiceMode?'&mode='+practiceMode:''))+(REC?'#cx-report':'');
+ frame.allow='microphone; autoplay; fullscreen';frame.src=src+(src.startsWith('blob:')?'':'?v=2026122501'+(practiceMode?'&mode='+practiceMode:''))+(REC?'#cx-report':'');
  frame.addEventListener('load',()=>{
   cxDress();
   loaded();
@@ -177,11 +180,14 @@ async function diagSend(d){
   tell({cx:'diag-progress',text:'Sending your answers: '+n+' of '+n+'.'});
   let me;try{me=await again(()=>call('exams_diag_submit',{test:TEST,bs:d.bs||{},mode:d.mode,recorded:recs.map(r=>r.task),email:String(d.email||''),disc:String(d.disc||''),noSpeak:d.noSpeak||null}))}
   catch(e){if(!/already with us/.test(e.message||''))throw e;me=await call('exams_me')}
-  const rl={},sk=PIECE&&me[TEST]&&me[TEST].skills,got=k=>['reading','listening'].reduce((o,x)=>Object.assign(o,sk[x]&&sk[x][k]),{});
-  const p=sk?{bands:got('bands'),score:got('score')}:(me[TEST]&&me[TEST].parts.rl)||{};
+  /* Reading and Listening beside the new bands. A class's practice test says them by piece (low: below the chance line, no band) */
+  const rl={},sk=PIECE&&me[TEST]&&me[TEST].skills,p=(me[TEST]&&me[TEST].parts.rl)||{};
   let rec=null;if(!sk)try{rec=(await call('exams_report',{test:TEST})).rl}catch(e){}
-  ['Reading','Listening'].forEach(k=>{const b=p.bands&&p.bands[k];if(b===''||b==null)return;const ts=rec&&rec.sum&&Array.isArray(rec.sum.tasks)?rec.sum.tasks.filter(t=>t.sec===k):[];
-   rl[k]=p.score&&p.score[k]&&!ts.length?{band:Number(b),right:p.score[k].right,total:p.score[k].total}:{band:Number(b),right:ts.reduce((a,t)=>a+t.right,0),total:ts.reduce((a,t)=>a+t.total,0)}});
+  // a section below the chance line has no band in the store: the cell reads "3.0 or lower", where it used to say "Being marked"
+  const half=TEST==='diagnostic'?1:.5,est=window.cxEst;
+  ['Reading','Listening'].forEach(k=>{const x=sk&&sk[k.toLowerCase()],b=((x||p).bands||{})[k],none=b===''||b==null;if(sk?!x||none&&!(est&&x.low):none&&!(est&&p.band))return;
+   const ts=rec&&rec.sum&&Array.isArray(rec.sum.tasks)?rec.sum.tasks.filter(t=>t.sec===k):[],score=((x||p).score||{})[k];
+   rl[k]=Object.assign({band:none?null:Number(b),text:est?est.endCell(k,none?null:b,half):''},score&&!ts.length?{right:score.right,total:score.total}:{right:ts.reduce((a,t)=>a+t.right,0),total:ts.reduce((a,t)=>a+t.total,0)})});
   diagBusy=false; tell({cx:'diag-sent',ok:true,rl});
  }catch(e){tell({cx:'diag-sent',ok:false,error:/another browser|link doesn/.test(e&&e.message||'')?e.message:''})}
  finally{diagBusy=false}
@@ -216,6 +222,10 @@ function heldPage(line){
   const b=document.createElement('button');b.type='button';b.id='cxHome';b.className='btn big';b.textContent='Back to your page';b.addEventListener('click',()=>parent.postMessage({cx:'home'},'*'));by('cxNext').after(b)}}
  if(typeof window.cxDiagEnd==='function'){const end=window.cxDiagEnd;window.cxDiagEnd=rl=>{end(rl);const p=document.createElement('p');p.id='cxHeld';p.textContent=line;by('dxHome').before(p)}}
 }
+/* THE SCORE ESTIMATE IN A PAID TEST is in tests/score-fix.js: the teacher's page needs it too. Without that file a test opens
+   with the scoring it was packed with. */
+const estSource=()=>window.cxScoreFix?cxScoreFix.source():Promise.resolve('');
+const scoreFixed=(html,part,est)=>{if(window.cxScoreFix)return cxScoreFix.fixed(html,part,est);console.warn('Connect exams: tests/score-fix.js did not load; this test keeps the scoring it was packed with.');return html};
 // A packed page has no address of its own, so the mode the student chose in Reading is handed to Writing this way.
 const withMode=html=>practiceMode?html.replace('<head>','<head><script>window.cxSearch="?mode='+practiceMode+'"<\/script>'):html;
 async function mock(part){
@@ -230,13 +240,14 @@ async function mock(part){
  if(!man || man.shell!==expectedShell || !Array.isArray(man.bundles) || !man.bundles.length || man.bundles.length>20
    || man.bundles.some((f,i)=>f!==(modern?id+'-'+part+'-assets-'+(i+1):part+'-'+((TEST==='t4'?22:61)+i))+'.json'))
    throw new Error('The '+KIND+' isn’t ready yet.');
- if(REC){const shell=await get(man.shell);return URL.createObjectURL(new Blob([withMode(piece(reviewCopy(shell).replace(/cx-audio:(\d+)/g,'').replace('</head>',FIXED?'<style>#again{display:none!important}</style></head>':'</head>')))],{type:'text/html'}))}
+ if(REC){const [shell,est]=await Promise.all([get(man.shell),estSource()]);return URL.createObjectURL(new Blob([withMode(piece(scoreFixed(reviewCopy(shell).replace(/cx-audio:(\d+)/g,''),part,est).replace('</head>',FIXED?'<style>#again{display:none!important}</style></head>':'</head>')))],{type:'text/html'}))}
  const files=PIECE==='reading'?[man.shell]:[man.shell,...man.bundles];   /* Reading has no recordings */
  const out=new Array(files.length);let got=0,next=0;
  const worker=async()=>{while(next<files.length){const i=next++;out[i]=await get(files[i]);got++;loading('Loading the '+KIND+'… '+got+' of '+files.length)}};
- await Promise.all([worker(),worker(),worker()]);
+ const [est]=await Promise.all([estSource(),worker(),worker(),worker()]);
  const clips={};out.slice(1).forEach(s=>Object.assign(clips,JSON.parse(s)));
- const html=reviewCopy(out[0]).replace(/cx-audio:(\d+)/g,(m,i)=>clips[i]||'');
+ // Tests 9, 11 and 13 add "?v=..." to nine recordings. Here a recording is the sound itself, not an address, and those letters stop it playing.
+ const html=scoreFixed(reviewCopy(out[0]),part,est).replace(/for\(const id of \[[^\]]*\]\) AU\[id\] \+= '\?v=\w+';/g,'').replace(/cx-audio:(\d+)/g,(m,i)=>clips[i]||'');
  return URL.createObjectURL(new Blob([withMode(piece(heldCopy(html)))],{type:'text/html'}));
 }
 /* A MOCK FROM A TEACHER is taken as it is alone: #<test>, -rl and -ws. Its report has what the teacher opened: -rl-report all of
@@ -281,9 +292,9 @@ async function classTest(me,t){
  try{mount(await mock(PART))}catch(err){say(err&&err.message&&/ready|locked|another browser/.test(err.message)?err.message:'The '+KIND+' didn\'t load. Check your connection and reload the page.')}
 }
 (async()=>{
- if(!KEY){say('Open your page from the link in your email first. <a href="./#link">Get your link</a>');return}
+ if(!KEY){say('Open your page from the link in your email first. <a href="./#access">Get your link</a>');return}
  if(!TEST){location.replace('me');return}
- let me;try{me=await patient('exams_me')}catch(err){const m=err.message||'';say(/another browser/.test(m)?m.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace('the home page','<a href="./#link">the home page</a>'):/link doesn/.test(err.message||'')?'This link doesn\'t work. <a href="./#link">Get a new link</a> on the home page.':'Your test didn\'t open. Check your connection and reload the page.');return}
+ let me;try{me=await patient('exams_me')}catch(err){const m=err.message||'';say(/another browser/.test(m)?m.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace('the home page','<a href="./#access">the home page</a>'):/link doesn/.test(err.message||'')?'This link doesn\'t work. <a href="./#access">Get a new link</a> on the home page.':'Your test didn\'t open. Check your connection and reload the page.');return}
  if(me.data&&!me.data.known){location.replace('me');return}   /* the two data boxes first, once (23 Dec 2026) */
  const t=me[TEST];HELD=!!(t&&t.held);
  const LEFT=!!(t&&want[3]&&t.parts.rl&&t.parts.rl.score&&t.status==='Locked');   /* finished in a class the student has left: only its report opens */

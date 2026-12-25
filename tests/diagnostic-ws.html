@@ -334,7 +334,7 @@
 
 function cxSectionCompare(label, band){
   const section = /^(Reading|Listening|Writing|Speaking)/.exec(label), x = section && window.cxScoreComparison(section[1], band);
-  return x ? 'ETS comparison: ' + x.value + ' / 30' : '';
+  return x ? 'About ' + x.value + ' / 30' : '';
 }
 </script>
 <style>
@@ -1271,7 +1271,7 @@ function cxDiagFailed(msg){
   $('dxAgain').addEventListener('click', cxDiagSend);
 }
 function cxDiagEnd(rl){
-  const cell = (n, r) => '<div class="score"><div class="lab">' + n + '</div>' + (r ? '<div class="big">' + bandTxt(r.band) + '</div>'
+  const cell = (n, r) => '<div class="score"><div class="lab">' + n + '</div>' + (r ? '<div class="big">' + (r.text || bandTxt(r.band)) + '</div>'
       + (r.total ? '<div class="pct">' + r.right + ' of ' + r.total + ' right</div>' : '') : '<div class="dxwait">Being marked</div>') + '</div>';
   $('sc-results').innerHTML = '<span class="eyebrow">Finished</span><h1>Your results</h1><div class="score-hero">'
     + cell('Reading', rl && rl.Reading) + cell('Listening', rl && rl.Listening) + cell('Writing') + cell('Speaking') + '</div>'

@@ -17,7 +17,7 @@ function call(op,body){
 const TESTS=Array.from({length:30},(_,i)=>{const n=i+1,mock=n%2===0;return {id:n===1?'practice':n===2?'mock':'t'+n,mock,name:(mock?'Full mock test ':'Practice test ')+n}});
 const testOf=id=>TESTS.find(t=>t.id===id);
 const day=iso=>{const d=new Date(iso);if(isNaN(d))return '';return d.toDateString()===new Date().toDateString()?'today':d.toLocaleDateString('en-US',{month:'long',day:'numeric'})};
-const band=b=>Number(b).toFixed(1);
+const EST=window.cxEst;   /* the bands and their words, as the student's page has them (tests/score-estimate.js) */
 const L='ABCDEFGHIJ';
 const SAVED="That wasn't saved. Try again in a moment.";
 let ME={},CLASS=null,removing=false,renaming=false,drawn=0;
@@ -119,9 +119,9 @@ function table(t){
  const given=pieces(t),word=x=>'<span class="w">'+x+'</span>';
  return '<table><thead><tr><th scope="col">Student</th>'+SK.map(k=>'<th scope="col">'+k+'</th>').join('')+'<th scope="col" aria-label="Answers"></th></tr></thead><tbody>'+students().map(s=>{
   const x=onTest(s,t),name=esc(s.name||'No name yet')+(x.own?' <span class="pill">Self-study</span>':'');
-  const cells=(p,ks)=>{const y=onPiece(s,t,p),b=y.bands||{},has=k=>b[k]!==''&&b[k]!=null;
+  const cells=(p,ks)=>{const y=onPiece(s,t,p),b=y.bands||{},has=k=>EST.has(b[k])||y.low;   /* low: finished, below the chance line */
    if(!given.includes(p)||!ks.some(has))return '<td'+(ks.length>1?' colspan="2"':'')+' data-l="'+ks.join(' and ')+'">'+word(given.includes(p)?esc(y.state||'Not started'):'Not given')+'</td>';
-   return ks.map(k=>'<td class="b" data-l="'+k+'">'+(has(k)?band(b[k]):'<span aria-label="No score yet">–</span>')+'</td>').join('')};
+   return ks.map(k=>'<td class="b" data-l="'+k+'">'+(EST.has(b[k])?EST.text(b[k]):has(k)?'<span class="lo">'+EST.lowText()+'</span>':'<span aria-label="No score yet">–</span>')+'</td>').join('')};
   const open=answered(s,t).length;
   return '<tr><td class="nm">'+name+'</td>'+cells('reading',['Reading'])+cells('listening',['Listening'])+cells('ws',['Writing','Speaking'])+'<td class="go">'+(open?'<a class="ghost" href="#'+t+'/'+encodeURIComponent(s.id)+'" aria-label="Answers from '+esc(s.name)+'">Answers</a>':'')+'</td></tr>'}).join('')+'</tbody></table>';
 }
@@ -132,7 +132,7 @@ async function onePage(t,id,part,tick){
  $('one').innerHTML=(has.length?'<nav class="tabs" aria-label="Parts">'+has.map(k=>'<a href="#'+to+'/'+k+'"'+(k===p?' aria-current="page"':'')+'>'+NAME[k]+'</a>').join('')+'</nav>':'')
   +(p?'<p class="state" id="wait">Opening the answers…</p><div id="repbox"></div>':'<p class="state">No answers yet.</p>');
  if(!p)return;
- const kind=p==='ws'?'ws':'rl',html=cxPieces.page(await shell(t,kind),{piece:p,view:true});if(tick!==drawn)return;
+ const kind=p==='ws'?'ws':'rl',[page,est]=await Promise.all([shell(t,kind),cxScoreFix.source()]),html=cxPieces.page(cxScoreFix.fixed(page,kind,est),{piece:p,view:true});if(tick!==drawn)return;
  const f=await mount(html,'rep');if(tick!==drawn){f.remove();return}
  f.title=NAME[p]+', '+(s?s.name:'')+', '+testOf(t).name;
  const doc=f.contentDocument,st=doc.createElement('style');
@@ -203,6 +203,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)r
 function who(){$('who').hidden=!ME.name;$('whoN').textContent=ME.name||'';$('whoA').textContent=(ME.name||'').charAt(0).toUpperCase()}
 const fail=t=>put('<p class="state">'+t+'</p>');
 if(!KEY)location.replace('me');
+else if(!window.cxEst||!window.cxScoreFix)fail("Your class didn't open. Check your connection and reload the page.");
 else call('exams_me').then(r=>{ME=r;if(r.role!=='teacher'){location.replace('me');return}
  return refresh().then(()=>{who();draw()})}).catch(e=>{
  if(/another browser|link doesn/.test(e.message||''))location.replace('me');   /* the student's page says what to do */
