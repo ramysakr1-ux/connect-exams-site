@@ -206,6 +206,19 @@ details.mod .mine{background:#f6f2ea}
 .held{background:var(--night);color:var(--cream);border-radius:12px;padding:13px 16px;margin:12px 0 0;font-size:15px;line-height:1.45}
 html[data-theme="dark"] .held{background:#243140}
 .sk .rt{font-size:13px;font-weight:600;color:var(--muted)}
+/* one row for each part the teacher gave: its name, how it stands, and its own button */
+.pcs{list-style:none;margin:12px 0 0;padding:0}
+.pcs li{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.5fr) 160px;gap:6px 14px;align-items:center;min-height:62px;padding:9px 0;border-top:1px solid var(--line);font-size:15px}
+.pcs .pn{font-weight:600}
+.pcs .ps{color:var(--muted);font-size:14px;line-height:1.35}
+.pcs .ps b{font-family:'Instrument Serif',Georgia,serif;font-weight:400;font-size:26px;line-height:1;color:var(--ink);margin-right:3px}
+.pcs .ps>span{display:inline-block;margin-right:12px}
+.pcs .ps .comparison{display:inline-block;margin:0;font-size:13px}
+.pcs .ps i{font-style:normal;white-space:nowrap;margin-right:6px}
+.pcs li>:last-child:not(.ps){justify-self:end}
+.pcs .btn,.pcs .dark,.pcs .ghost{padding:10px 18px;font-size:14px;white-space:nowrap}
+@media (max-width:600px){.pcs li{grid-template-columns:minmax(0,1fr) auto}.pcs .ps{grid-column:1;grid-row:2}.pcs li>:last-child:not(.ps){grid-column:2;grid-row:1/3}}
+@media (max-width:360px){.pcs li>a:last-child:not(.ps){grid-column:1/-1;grid-row:3;justify-self:start;margin-bottom:4px}.pcs li:has(>a) .ps{grid-column:1/-1}}
 /* Keep short lines together as the available width changes. */
 main :is(h1,h2,h3,p,li,summary,.s,.t,.wp,.q,.dx-line,.ghost,.btn,.dark,.wt b,.ch .r){text-wrap:balance}
 main :is(.mine,.notes li,.ask,.said li,.cx-coach p,.work p){text-wrap:pretty}
@@ -217,6 +230,7 @@ main :is(.cx-coach,.work) p>b:first-child+br{display:none}
 <main class="in" id="main"><p class="state" id="state">Opening your page…</p></main>
 <footer class="in"><div class="foot"><span>Connect exams · TOEFL, IELTS and PTE preparation</span><a class="mail" href="mailto:exams@celtaconnect.com">exams@celtaconnect.com</a></div></footer>
 <script src="tests/score-comparison.js"></script>
+<script src="/pieces.js?v=1"></script>
 <script>
 /* THE DIAGNOSTIC (Ramy, 14 Dec 2026: "build it"): stop 1, free. Reading and Listening are scored at once; Writing and
    Speaking are marked by Connect and are usually ready in about 75 minutes, with a 24-hour review target ("Being marked" until then). Its report: the four bands
@@ -286,7 +300,7 @@ const tipText=t=>{t=String(t||'').replace(/^[^:]{2,40}:\s+/,'');return t.charAt(
 function partButtons(which,parts,cls){
  const t=which==='p'?'practice':which==='m'?'mock':which;
  if(ME[t]&&ME[t].held)return '';
- return ['rl','ws'].filter(k=>parts[k]&&parts[k].band&&parts[k].report).map(k=>'<a class="'+(cls||'ghost')+'" href="test.html?v=42#'+t+'-'+k+'-report">'+PARTS[k]+' report</a>').join('');
+ return ['rl','ws'].filter(k=>parts[k]&&parts[k].band&&parts[k].report).map(k=>'<a class="'+(cls||'ghost')+'" href="test.html?v=43#'+t+'-'+k+'-report">'+PARTS[k]+' report</a>').join('');
 }
 function showFix(mark,source,target){
  const f=mark?.fix, text=String(source||'').replace(/\s+/g,' ').trim();
@@ -315,6 +329,9 @@ function reviewTiming(ws){
  return 'Writing and Speaking results are typically released within 75 minutes, although some may take up to 24 hours. You will be notified by email once your results are available.';
 }
 function markingStage(n,name,id,t){
+ /* Writing and Speaking sent in a class, then a code of their own: Reading and Listening are still to do */
+ if(!t.parts?.rl?.band){const go=id==='p'?'practice':id==='m'?'mock':id;return stage(n,'',name,'<b>Writing and Speaking being marked</b>','',
+  '<p class="dx-line">'+reviewTiming(t.parts?.ws)+'</p><div class="act"><button class="dark" type="button" data-go="'+go+'">'+(t.parts?.rl?.at?'Continue':'Start')+' Reading and Listening</button></div>')}
  return stage(n,'',name,'<b>Being marked</b> · Reading and Listening complete','',
  '<p class="dx-line">'+reviewTiming(t.parts?.ws)+'</p>'+partButtons(id,t.parts));
 }
@@ -340,16 +357,39 @@ function openReport(which){
    shows its bands and one sentence; once they are open it is the same report as everybody's. ---- */
 const given=()=>ME.class?Object.keys(ME.class.tests||{}).filter(id=>ME[id]).sort((a,b)=>String(ME.class.tests[b].at).localeCompare(String(ME.class.tests[a].at))):[];
 const BUY='<div class="buy"><button class="dark" type="button" disabled>Buy this test</button><span class="soon">Buying opens soon.</span></div>';
-const toDo=t=>t.status==='Not started'||t.status==='In progress';
+const inPieces=t=>!!(t&&t.skills&&Object.keys(t.skills).length);
+const pieces=t=>cxPieces.order.filter(k=>t.skills[k]);
+const toDo=t=>inPieces(t)?t.status!=='Locked'&&pieces(t).some(k=>!cxPieces.done(t.skills[k])):t.status==='Not started'||t.status==='In progress';
+/* a test from a teacher: one row for each part given. One sentence says whose answers are still with the teacher.
+   A mock is taken whole: one button for all of it, and its rows (the scores and the answers) once a part is done. */
+function pieceTest(id,isNow,num,title,practice){
+ const t=ME[id],sk=t.skills,parts_=pieces(t),fin=parts_.filter(k=>cxPieces.done(sk[k])),marking=fin.filter(k=>sk[k].state==='Being marked'),kept=fin.filter(k=>sk[k].held),open=fin.filter(k=>!sk[k].held&&!marking.includes(k));   /* nothing to read until it is marked */
+ const inClass=given().includes(id),gone=t.status==='Locked',todo=gone?[]:parts_.filter(k=>!fin.includes(k)),all=/^Done: /.test(t.status),names=a=>{const n=a.filter(k=>k!=='ws').map(k=>cxPieces.names[k]);return !a.includes('ws')?n.join(' and '):n.length?n.join(', ')+', and '+cxPieces.names.ws:cxPieces.names.ws};
+ const row=k=>{const x=sk[k],bands=x.bands||{},score=x.score||{},got=(k==='ws'?['Writing','Speaking']:[cxPieces.names[k]]).filter(n=>bands[n]!==''&&bands[n]!=null);
+  const how=got.length?got.map(n=>'<span>'+'<i>'+(k==='ws'?n+'&nbsp; ':'')+'<b>'+esc(band(bands[n]))+'</b>'+(score[n]?' '+score[n].right+' of '+score[n].total+' right':'')+'</i> '+comparison(n,bands[n])+'</span>').join(''):esc(x.state||'Not started');
+  const label=' aria-label="',go=todo.includes(k)?!practice?'':'<button class="'+(isNow&&k===todo[0]?'btn':'dark')+'" type="button" data-go="'+id+'-'+k+'"'+label+(x.state==='In progress'?'Continue ':'Start ')+cxPieces.names[k]+', '+title+'">'+(x.state==='In progress'?'Continue':'Start')+'</button>'
+   :open.includes(k)?'<a class="ghost" href="test.html?v=43#'+id+'-'+k+'-report"'+label+'See your '+cxPieces.names[k]+' answers, '+title+'">See your answers</a>':'';
+  return gone&&!fin.includes(k)?'':'<li><span class="pn">'+cxPieces.names[k]+'</span><span class="ps">'+how+'</span>'+go+'</li>'};
+ const TEACHER='You will go over them together.';
+ const line=!kept.length?'':!inClass?(open.length?'The '+names(kept)+' answers are not open.':'The answers to this test are not open.'):open.length?'Your '+names(open)+' answers are open. Your teacher has your '+names(kept)+' answers. '+TEACHER:'Your teacher has your answers. '+TEACHER;
+ const scored=fin.some(k=>Object.keys(sk[k].bands||{}).length),done=!todo.length&&fin.length===parts_.length&&!gone&&!marking.length,ready=fin.filter(k=>!marking.includes(k));
+ const status=all?esc(t.status):gone?'Locked':done?'Done':marking.length&&parts_.length===1?'Being marked':fin.length?[ready.length?names(ready)+' done':'',marking.length?names(marking)+' being marked':''].filter(Boolean).join(' · '):esc(t.status);
+ return stage(num,done?'done':isNow?'now':'',title,'<b>'+status+'</b>',all?'<div class="bd">'+esc(t.status.slice(6))+'</div>':isNow?'<span class="pill p-prog">Up next</span>':'',
+  (todo.some(k=>k!=='ws')&&!fin.some(k=>k!=='ws')?'<div class="dx-line">'+(practice?'Choose Learn as you go or Timed.':'Timed, in one sitting, without help.')+'</div>':'')
+  +(practice||fin.length?'<ul class="pcs">'+parts_.map(row).join('')+'</ul>':'')
+  +(!practice&&todo.length?'<div class="act"><button class="'+(isNow?'btn wide':'dark')+'" type="button" data-go="'+id+'">'+(t.status==='In progress'?'Continue ':'Start ')+title.toLowerCase()+'</button></div>':'')+(marking.length?'<p class="dx-line">'+reviewTiming(t.parts&&t.parts.ws)+'</p>':'')
+  +(line?'<p class="held">'+line+'</p>':open.length&&!gone?'<div class="dx-line">You can see the answers and explanations.</div>':'')+(scored?comparisonNote:'')+(gone?BUY:''));
+}
 function heldScore(t){
  const bands=Object.assign({},t.parts.rl&&t.parts.rl.bands,t.parts.ws&&t.parts.ws.bands),done=/^Done/.test(t.status),marked=t.status==='Being marked',score=(t.parts.rl&&t.parts.rl.score)||{};
  const cell=(n,b,cls)=>'<div class="sk'+(cls||'')+'"><div class="lab">'+n+'</div>'+(b?'<div class="scoreline"><div class="b">'+esc(band(b))+'</div>'+comparison(n,b)+'</div>'+(score[n]?'<div class="rt">'+score[n].right+' of '+score[n].total+' right</div>':''):'<div class="wait">'+(marked?'Being marked':'Not finished')+'</div>')+'</div>';
  return '<div class="four"><div class="sk4'+(done?'':' dx4')+'">'+(done?cell('Overall',t.status.slice(6),' all'):'')+['Reading','Listening','Writing','Speaking'].map(s=>cell(s,bands[s])).join('')+'</div>'+comparisonNote+(t.held?'<p class="held">'+(given().some(id=>ME[id]===t)?'Your teacher has your answers. You will go over them together.':'The answers to this test are not open.')+'</p>':'')+'</div>';
 }
 /* a class test after the student left the class: its scores stay, and so do its answers if they are open */
-const past=t=>t.status==='Locked'?!!(t.parts.rl&&t.parts.rl.score&&t.parts.rl.band):!!t.held;
+const past=t=>inPieces(t)?t.status!=='Locked'||pieces(t).some(k=>cxPieces.done(t.skills[k])):t.status==='Locked'?!!(t.parts.rl&&t.parts.rl.score&&t.parts.rl.band):!!t.held;
 function classTest(id,isNow,num){
  const t=ME[id],n=id==='practice'?1:id==='mock'?2:+id.slice(1),title=(n%2?'Practice test ':'Full mock test ')+n,which=n===1?'p':n===2?'m':id;
+ if(inPieces(t))return pieceTest(id,isNow,num,title,n%2===1);
  const rl=t.parts.rl&&t.parts.rl.band;
  if(/^Done/.test(t.status)){
   const on='<b>'+esc(t.status)+'</b> · '+esc(day(lastAt(t.parts))),big='<div class="bd">'+esc(t.status.slice(6))+'</div>';
@@ -378,7 +418,7 @@ function diagStop(dx,isNow){
   let body='<div class="four"><div class="sk4">'+cell('Overall',all,' all')+['Reading','Listening','Writing','Speaking'].map(k=>cell(k,bs[k])).join('')+'</div>'+comparisonNote;
   loadDiag();
   if(DXREP==='error')body+='<p class="err">Your report didn\'t open. Try again in a moment.</p>';
-  else if(DXREP&&DXREP!=='loading'&&DXTXT){body+=diagReport(DXREP,DXTXT);if(DXREP.rl)body+='<div class="act"><a class="ghost" href="test.html?v=42#diagnostic-rl-report">Review Reading and Listening answers</a></div>';}
+  else if(DXREP&&DXREP!=='loading'&&DXTXT){body+=diagReport(DXREP,DXTXT);if(DXREP.rl)body+='<div class="act"><a class="ghost" href="test.html?v=43#diagnostic-rl-report">Review Reading and Listening answers</a></div>';}
   return stage(1,'done','Diagnostic','<b>Done · '+esc(all)+'</b> · '+esc(day(ws.at||rl.at)),'<div class="bd">'+esc(all)+'</div>',body+'</div>');
  }
  if(st==='Being marked'){
@@ -533,7 +573,7 @@ function wire(){
  const tgF=$('tgF');
  if(tgF)tgF.addEventListener('submit',e=>{e.preventDefault();busy(tgF,true);
   call('exams_me_save',{target:$('tgB').value,testday:$('tgD').value}).then(r=>{ME=r;editTarget=false;render()}).catch(err=>{busy(tgF,false);$('tgE').textContent=err.message||"That wasn't saved. Try again in a moment."})});
- document.querySelectorAll('[data-go]').forEach(b=>b.addEventListener('click',()=>{location.href='test.html?v=42#'+b.dataset.go}));
+ document.querySelectorAll('[data-go]').forEach(b=>b.addEventListener('click',()=>{location.href='test.html?v=43#'+b.dataset.go}));
  document.querySelectorAll('[data-rep]').forEach(b=>b.addEventListener('click',()=>openReport(b.dataset.rep)));
  document.querySelectorAll('[data-tg]').forEach(a=>a.addEventListener('click',e=>{e.preventDefault();editTarget=true;render()}));
 }

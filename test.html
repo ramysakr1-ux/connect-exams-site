@@ -7,6 +7,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Instrument+Sans:wght@400;500;600&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
 <script src="/theme.js?v=1" data-page="test"></script>
+<script src="/pieces.js?v=1"></script>
 <style>
 :root{--ground:#EFF1F4;--ink:#1f2a33;--soft:#3a4650;--terra:#B9542C;--gold-l:#c79a4b;--night:#1b2530;--cream:#f3efe6}
 *{box-sizing:border-box}
@@ -41,7 +42,7 @@ iframe.in{opacity:1}
 <div class="bar"><div class="in"><a class="lock" href="./" aria-label="Connect exams, home page"><svg viewBox="0 0 120 120" fill="none" aria-hidden="true"><path d="M56.1 42.2 A 24 24 0 1 0 56.1 77.8" stroke="#c79a4b" stroke-width="12" stroke-linecap="round"/><path d="M96.1 42.2 A 24 24 0 1 0 96.1 77.8" stroke="#f3efe6" stroke-width="12" stroke-linecap="round"/></svg><span class="w">Connect</span><span class="r"></span><span class="n">EXAMS</span></a><a class="back" href="me">Your page</a></div></div>
 <p class="state" id="state" hidden></p>
 <div class="load" id="load" role="status"><span class="tile"><svg viewBox="0 0 120 120" fill="none" aria-hidden="true"><path d="M56.1 42.2 A 24 24 0 1 0 56.1 77.8" stroke="#c79a4b" stroke-width="12" stroke-linecap="round"/><path d="M96.1 42.2 A 24 24 0 1 0 96.1 77.8" stroke="#f3efe6" stroke-width="12" stroke-linecap="round"/></svg></span><p id="loadT">Opening your test…</p></div>
-<div class="keep" id="keep" role="alert" hidden><b>Your Reading and Listening results haven’t finished saving.</b><br>Check your connection, then try again.<br><button type="button" id="keepGo">Try again</button></div>
+<div class="keep" id="keep" role="alert" hidden><b id="keepT">Your Reading and Listening results haven’t finished saving.</b><br>Check your connection, then try again.<br><button type="button" id="keepGo">Try again</button></div>
 <script>
 /* THE TEST HOLDER (Ramy, 14 Dec 2026). test.html#practice or #mock, opened from the student's page.
    - Only the free diagnostic is on this site. No practice test and no full mock test ever is. The store hands a test's parts (a shell and audio bundles) only to a
@@ -68,9 +69,13 @@ function call(op,body){
 const say=t=>{$('state').innerHTML=t;$('state').hidden=false;$('load').hidden=true};
 const loading=t=>{$('loadT').textContent=t;$('load').classList.remove('out');$('load').hidden=false};
 function loaded(){const l=$('load');if(frame)frame.classList.add('in');l.classList.add('out');setTimeout(()=>{l.hidden=true},250)}
-const want=(location.hash.match(/^#(practice|mock|diagnostic|t3|t4|t5|t6|t7|t8|t9|t10|t11|t12|t13|t14|t15|t16|t17|t18|t19|t20|t21|t22|t23|t24|t25|t26|t27|t28|t29|t30)(?:-(rl|ws))?(-report)?$/)||[]);
+const want=(location.hash.match(/^#(practice|mock|diagnostic|t3|t4|t5|t6|t7|t8|t9|t10|t11|t12|t13|t14|t15|t16|t17|t18|t19|t20|t21|t22|t23|t24|t25|t26|t27|t28|t29|t30)(?:-(rl|ws|reading|listening))?(-report)?$/)||[]);
 const TEST=want[1]||'',FORCE=want[2]||'';
 let HELD=false,practiceMode='',frame=null,PART='',sentKey='',REC=null,NEXT=false;
+/* a practice test from a teacher comes in pieces (pieces.js): PIECE is the one on this page, NEXT the one to go on to. Alone,
+   or in a mock, Reading and Listening are one sitting: PIECE is '' (a mock's report may show one of them) */
+let PIECE='',FIXED=false;   /* FIXED: a class test that can't be taken again, so its report doesn't offer it */
+const only=()=>PIECE&&PART==='rl'&&PRACTICE?{skill:PIECE}:{};
 window.addEventListener('hashchange',()=>location.reload());
 const bandKey=(band,bands)=>JSON.stringify([Number(band),Object.fromEntries(Object.entries(bands||{}).map(([k,v])=>[k,v===''||v==null?null:Number(v)]))]);
 /* PRACTICE TESTS ARE LOCKED TOO (Ramy, 18 Dec 2026). Like the mocks, their parts come from the store, only for a student
@@ -89,9 +94,9 @@ function mount(src){
  frame.addEventListener('load',()=>{
   cxDress();
   loaded();
-  if(REC){frame.contentWindow.postMessage({cx:'report',rec:REC,next:NEXT,retrySpeaking:(TEST==='practice'||TEST==='t3'||TEST==='t5'||TEST==='t7'||TEST==='t9'||TEST==='t11'||TEST==='t13'||TEST==='t15'||TEST==='t17'||TEST==='t19'||TEST==='t21'||TEST==='t23'||TEST==='t25'||TEST==='t27'||TEST==='t29')},'*');return}
-  frame.contentWindow.postMessage({cx:'ctx',next:NEXT},'*');
-  track(call('exams_progress',{test:TEST,part:PART,state:'started'}).catch(()=>{}));
+  if(REC){frame.contentWindow.postMessage({cx:'report',rec:REC,next:!!NEXT,retrySpeaking:(TEST==='practice'||TEST==='t3'||TEST==='t5'||TEST==='t7'||TEST==='t9'||TEST==='t11'||TEST==='t13'||TEST==='t15'||TEST==='t17'||TEST==='t19'||TEST==='t21'||TEST==='t23'||TEST==='t25'||TEST==='t27'||TEST==='t29')},'*');return}
+  frame.contentWindow.postMessage({cx:'ctx',next:!!NEXT},'*');
+  track(call('exams_progress',{test:TEST,part:PART,state:'started',...only()}).catch(()=>{}));
  },{once:true});
  $('state').hidden=true;loading('Opening your test…');document.body.appendChild(frame);
 }
@@ -106,7 +111,7 @@ const pause=ms=>new Promise(r=>setTimeout(r,ms));
 async function patient(op,body){for(let i=0;;i++){try{return await call(op,body)}catch(e){if(i===3||!/store is busy/.test(e.message||''))throw e;await pause(3000+Math.random()*2000)}}}
 function saveBand(d){bandWant=d;bandOk=false;bandRun=track((async()=>{
  for(let i=0;i<4;i++){if(bandWant!==d)return;
-  try{await call('exams_progress',{test:TEST,part:PART,state:'done',band:d.band,bands:d.bands||{}});if(bandWant===d)bandOk=true;return}
+  try{await call('exams_progress',{test:TEST,part:PART,state:'done',band:d.band,bands:d.bands||{},...only()});if(bandWant===d)bandOk=true;return}
   catch(e){if(i<3)await pause(4000)}}
  if(bandWant===d)sentKey='';
 })());return bandRun}
@@ -118,7 +123,7 @@ async function goOn(){
  if(recBusy||recWait||recTimer||recFailed){goingOn=false;$('keep').hidden=false;return}
  if(bandWant&&!bandOk){await bandRun;if(!bandOk)await saveBand(bandWant)}
  if(bandWant&&!bandOk){goingOn=false;$('keep').hidden=false;return}
- location.hash=TEST+'-ws';
+ location.hash=TEST+'-'+(PIECE?NEXT:'ws');
 }
 window.addEventListener('beforeunload',e=>{if(diagBusy||recBusy||recWait||recTimer||recFailed||(bandWant&&!bandOk)){e.preventDefault();e.returnValue=''}});   // answers or a result still on their way
 /* the part's record: one save at a time, the newest waiting; the same record twice is sent once */
@@ -126,7 +131,7 @@ let recBusy=false,recWait=null,recLast='',recFails=0,recTimer=0,recFailed=false;
 function saveRec(rec){const s=JSON.stringify(rec);if(s===recLast||(recWait&&recWait.s===s))return;recWait={rec:JSON.parse(s),s};recFailed=false;recFails=0;pump()}
 function pump(){
  if(recBusy||!recWait||recTimer||recFailed)return;const r=recWait;recWait=null;recBusy=true;
- track(call('exams_report_save',{test:TEST,part:PART,rec:r.rec})).then(()=>{recLast=r.s;recFails=0},()=>{if(!recWait)recWait=r;if(++recFails<4){recTimer=setTimeout(()=>{recTimer=0;pump()},4000)}else recFailed=true}).finally(()=>{recBusy=false;if(!recFailed)pump()});
+ track(call('exams_report_save',{test:TEST,part:PART,rec:r.rec,...only()})).then(()=>{recLast=r.s;recFails=0},()=>{if(!recWait)recWait=r;if(++recFails<4){recTimer=setTimeout(()=>{recTimer=0;pump()},4000)}else recFailed=true}).finally(()=>{recBusy=false;if(!recFailed)pump()});
 }
 async function leaveFor(href){
  if(diagBusy){alert('Please keep this page open while your answers are sent.');return}
@@ -146,7 +151,7 @@ window.addEventListener('message',e=>{
  if(d.cx==='next'){goOn();return}
  if(d.cx==='home'){leaveFor('me');return}
  if(d.cx==='diag-ws'&&PART==='ws'&&!REC){diagSend(d);return}
- if(d.cx==='again'){leaveFor('#'+TEST+'-'+PART);return}
+ if(d.cx==='again'){leaveFor('#'+TEST+'-'+(PIECE||PART));return}
  if(PART==='ws')return;
  if(d.cx==='record'&&d.part===PART&&d.rec&&typeof d.rec==='object'){saveRec(d.rec);return}
  if(d.cx!=='result'||d.part!==PART||typeof d.band!=='number')return;
@@ -172,8 +177,9 @@ async function diagSend(d){
   tell({cx:'diag-progress',text:'Sending your answers: '+n+' of '+n+'.'});
   let me;try{me=await again(()=>call('exams_diag_submit',{test:TEST,bs:d.bs||{},mode:d.mode,recorded:recs.map(r=>r.task),email:String(d.email||''),disc:String(d.disc||''),noSpeak:d.noSpeak||null}))}
   catch(e){if(!/already with us/.test(e.message||''))throw e;me=await call('exams_me')}
-  const rl={},p=(me[TEST]&&me[TEST].parts.rl)||{};
-  let rec=null;try{rec=(await call('exams_report',{test:TEST})).rl}catch(e){}
+  const rl={},sk=PIECE&&me[TEST]&&me[TEST].skills,got=k=>['reading','listening'].reduce((o,x)=>Object.assign(o,sk[x]&&sk[x][k]),{});
+  const p=sk?{bands:got('bands'),score:got('score')}:(me[TEST]&&me[TEST].parts.rl)||{};
+  let rec=null;if(!sk)try{rec=(await call('exams_report',{test:TEST})).rl}catch(e){}
   ['Reading','Listening'].forEach(k=>{const b=p.bands&&p.bands[k];if(b===''||b==null)return;const ts=rec&&rec.sum&&Array.isArray(rec.sum.tasks)?rec.sum.tasks.filter(t=>t.sec===k):[];
    rl[k]=p.score&&p.score[k]&&!ts.length?{band:Number(b),right:p.score[k].right,total:p.score[k].total}:{band:Number(b),right:ts.reduce((a,t)=>a+t.right,0),total:ts.reduce((a,t)=>a+t.total,0)}});
   diagBusy=false; tell({cx:'diag-sent',ok:true,rl});
@@ -213,7 +219,8 @@ function heldPage(line){
 // A packed page has no address of its own, so the mode the student chose in Reading is handed to Writing this way.
 const withMode=html=>practiceMode?html.replace('<head>','<head><script>window.cxSearch="?mode='+practiceMode+'"<\/script>'):html;
 async function mock(part){
- const get=f=>patient('exams_mock_file',{file:f,test:TEST}).then(r=>r.data);
+ const get=f=>patient('exams_mock_file',{file:f,test:TEST,...only()}).then(r=>r.data);
+ const piece=html=>PIECE?cxPieces.page(html,{piece:PIECE,next:PRACTICE&&cxPieces.names[NEXT]||'',mode:practiceMode,view:!!REC}):html;
  loading('Loading the '+KIND+'…');
  // Versioned assets are staged before this page is published. Existing sessions and cached pages keep their original files.
  const modern=TEST!=='mock'&&TEST!=='t4',id=TEST==='practice'?'t1':TEST;
@@ -223,14 +230,55 @@ async function mock(part){
  if(!man || man.shell!==expectedShell || !Array.isArray(man.bundles) || !man.bundles.length || man.bundles.length>20
    || man.bundles.some((f,i)=>f!==(modern?id+'-'+part+'-assets-'+(i+1):part+'-'+((TEST==='t4'?22:61)+i))+'.json'))
    throw new Error('The '+KIND+' isn’t ready yet.');
- if(REC){const shell=await get(man.shell);return URL.createObjectURL(new Blob([withMode(reviewCopy(shell).replace(/cx-audio:(\d+)/g,''))],{type:'text/html'}))}
- const files=[man.shell,...man.bundles];
+ if(REC){const shell=await get(man.shell);return URL.createObjectURL(new Blob([withMode(piece(reviewCopy(shell).replace(/cx-audio:(\d+)/g,'').replace('</head>',FIXED?'<style>#again{display:none!important}</style></head>':'</head>')))],{type:'text/html'}))}
+ const files=PIECE==='reading'?[man.shell]:[man.shell,...man.bundles];   /* Reading has no recordings */
  const out=new Array(files.length);let got=0,next=0;
  const worker=async()=>{while(next<files.length){const i=next++;out[i]=await get(files[i]);got++;loading('Loading the '+KIND+'… '+got+' of '+files.length)}};
  await Promise.all([worker(),worker(),worker()]);
  const clips={};out.slice(1).forEach(s=>Object.assign(clips,JSON.parse(s)));
  const html=reviewCopy(out[0]).replace(/cx-audio:(\d+)/g,(m,i)=>clips[i]||'');
- return URL.createObjectURL(new Blob([withMode(heldCopy(html))],{type:'text/html'}));
+ return URL.createObjectURL(new Blob([withMode(piece(heldCopy(html)))],{type:'text/html'}));
+}
+/* A MOCK FROM A TEACHER is taken as it is alone: #<test>, -rl and -ws. Its report has what the teacher opened: -rl-report all of
+   it, -reading-report and -listening-report one of them. */
+async function classMock(me,t){
+ const sk=t.skills,report=!!want[3],inClass=!!(me.class&&me.class.tests[TEST]),back=' <a href="me">Go to your page</a>.';
+ const rl=['reading','listening'],have=p=>!!sk[p]&&cxPieces.done(sk[p]),rlDone=rl.every(have);
+ PART=FORCE==='ws'?'ws':FORCE?'rl':rlDone?'ws':'rl';
+ if(report){
+  const mine=PART==='ws'?['ws']:FORCE==='rl'||!FORCE?rl:[FORCE],open=mine.filter(p=>have(p)&&!sk[p].held);
+  if(!open.length&&mine.some(have)){say((inClass?HELD_LINE:'The answers to this test are not open.')+back);return}
+  try{REC=(await call('exams_report',{test:TEST}))[PART]||null}catch(err){REC=null}
+  if(!REC||!open.length){REC=null;say('Your report didn\'t open. <a href="me">Go to your page</a> and try again.');return}
+  FIXED=have('ws')||t.status==='Locked'||rl.some(p=>sk[p].held);
+  if(PART==='rl'&&open.length===1){PIECE=open[0];REC=cxPieces.record(REC,PIECE)}
+ }else{
+  if(t.status==='Locked'){say('The '+KIND+' is locked. <a href="me">Go to your page</a> to type your code.');return}
+  if(PART==='ws'?have('ws')||!rlDone:rlDone&&(have('ws')||rl.some(p=>sk[p].held))){location.replace('me');return}
+  NEXT=PART==='rl'&&!have('ws');
+ }
+ try{mount(await mock(PART))}catch(err){say(err&&err.message&&/ready|locked|another browser/.test(err.message)?err.message:'The '+KIND+' didn\'t load. Check your connection and reload the page.')}
+}
+/* A PRACTICE TEST FROM A TEACHER, ONE PIECE AT A TIME: #<test>-reading, -listening or -ws; with none named, the next one to do */
+async function classTest(me,t){
+ const sk=t.skills,given=cxPieces.order.filter(p=>sk[p]),todo=given.filter(p=>!cxPieces.done(sk[p])),report=!!want[3];
+ PIECE=FORCE==='rl'?given.find(p=>p!=='ws'&&(!report||cxPieces.done(sk[p])&&!sk[p].held))||'reading':FORCE||todo[0]||'';
+ if(!PIECE){location.replace('me');return}
+ const mine=sk[PIECE],name=cxPieces.names[PIECE],inClass=!!(me.class&&me.class.tests[TEST]),back=' <a href="me">Go to your page</a>.';
+ PART=PIECE==='ws'?'ws':'rl';
+ if(!mine){say((inClass?'Your teacher hasn’t given you '+name+' in this test yet.':'This test is locked.')+back);return}
+ if(t.status==='Locked'&&!(report&&cxPieces.done(mine))){say('The '+KIND+' is locked. <a href="me">Go to your page</a> to type your code.');return}
+ if(report){
+  if(mine.held&&cxPieces.done(mine)){say((inClass?HELD_LINE:'The answers to this test are not open.')+back);return}
+  try{REC=(await call('exams_report',{test:TEST,...only()}))[PART]||null}catch(err){REC=null}
+  if(!REC||(PART==='rl'&&!(REC.route&&REC.route[PIECE]))){say('Your report didn\'t open. <a href="me">Go to your page</a> and try again.');return}
+  REC=cxPieces.record(REC,PIECE);FIXED=cxPieces.done(sk.ws)||t.status==='Locked';
+ }else if(cxPieces.done(mine)&&(cxPieces.done(sk.ws)||mine.held)){location.replace('me');return}
+ /* the way the student chose to take an earlier piece carries on */
+ if(PRACTICE&&!report)practiceMode=['reading','listening'].filter(p=>p!==PIECE&&cxPieces.done(sk[p])).map(p=>sk[p].mode).filter(m=>m==='test'||m==='practice').pop()||'';
+ NEXT=t.status==='Locked'?'':todo.find(p=>cxPieces.order.indexOf(p)>cxPieces.order.indexOf(PIECE))||'';
+ $('keepT').textContent='Your '+name+' results haven’t finished saving.';
+ try{mount(await mock(PART))}catch(err){say(err&&err.message&&/ready|locked|another browser/.test(err.message)?err.message:'The '+KIND+' didn\'t load. Check your connection and reload the page.')}
 }
 (async()=>{
  if(!KEY){say('Open your page from the link in your email first. <a href="./#link">Get your link</a>');return}
@@ -240,6 +288,7 @@ async function mock(part){
  const t=me[TEST];HELD=!!(t&&t.held);
  const LEFT=!!(t&&want[3]&&t.parts.rl&&t.parts.rl.score&&t.status==='Locked');   /* finished in a class the student has left: only its report opens */
  if(!t){location.replace('me');return}
+ if(t.skills&&Object.keys(t.skills).length){await (PRACTICE?classTest:classMock)(me,t);return}
  if((TEST==='mock'||TEST==='t4'||TEST==='t6'||TEST==='t8'||TEST==='t10'||TEST==='t12'||TEST==='t14'||TEST==='t16'||TEST==='t18'||TEST==='t20'||TEST==='t22'||TEST==='t24'||TEST==='t26'||TEST==='t28'||TEST==='t30')&&t.status==='Locked'&&!LEFT){say('The full mock test is locked. <a href="me">Go to your page</a> to type your code.');return}
  if((TEST==='practice'||TEST==='t3'||TEST==='t5'||TEST==='t7'||TEST==='t9'||TEST==='t11'||TEST==='t13'||TEST==='t15'||TEST==='t17'||TEST==='t19'||TEST==='t21'||TEST==='t23'||TEST==='t25'||TEST==='t27'||TEST==='t29')&&t.status==='Locked'&&!LEFT){say('The practice test is locked. <a href="me">Go to your page</a> to type your code.');return}
  if(TEST==='diagnostic'){
@@ -251,7 +300,7 @@ async function mock(part){
   }
   if(t.status!=='Not started'&&t.status!=='In progress'){location.replace('me');return}   // being marked, or done: her page shows it
   PART=(t.parts.rl&&t.parts.rl.band)?'ws':'rl';mount('tests/diagnostic-'+PART+'.html');return}
- PART=FORCE||((t.parts.rl&&t.parts.rl.band)?'ws':'rl');
+ PART=(FORCE==='reading'||FORCE==='listening'?'rl':FORCE)||((t.parts.rl&&t.parts.rl.band)?'ws':'rl');
  const p=t.parts[PART]||{};
  if(PART==='ws' && !want[3] && (t.status==='Being marked'||/^Done/.test(t.status))){location.replace('me');return}
  if(PART==='ws' && !want[3] && !t.parts.rl?.band){location.replace('me');return}
@@ -259,7 +308,7 @@ async function mock(part){
   if(HELD)practiceMode=t.parts.rl.mode||'';
   else try{const prev=(await call('exams_report',{test:TEST})).rl;if(prev && ['test','practice'].includes(prev.mode)) practiceMode=prev.mode}catch(e){}
  }
- NEXT=PART==='rl'&&!LEFT&&!(t.parts.ws&&t.parts.ws.band);
+ NEXT=PART==='rl'&&!LEFT&&!(t.parts.ws&&t.parts.ws.band)&&!(t.status==='Being marked'&&!(t.parts.rl&&t.parts.rl.band));   /* Writing and Speaking sent in a class first: nothing to go on to */
  if(want[3]){
   try{REC=(await call('exams_report',{test:TEST}))[PART]||null}catch(err){REC=null}
   if(!REC&&HELD){say((me.class&&me.class.tests[TEST]?HELD_LINE:'The answers to this test are not open.')+' <a href="me">Go to your page</a>.');return}

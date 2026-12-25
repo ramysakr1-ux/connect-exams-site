@@ -1,6 +1,7 @@
 /* THE TEACHER'S PAGE (Ramy, 25 Dec 2026: "let's build both"). me.html sends a teacher here. One class: its code, its
-   students, the tests given. A test shows who chose what, the correct answer and the explanation; one switch lets the
-   students see them too. Each page is an address after the #: give, <test>, <test>/students, <test>/<student>.
+   students, the tests given. A practice test is given in pieces (pieces.js): Reading, Listening, and Writing and Speaking.
+   A mock is given whole. Each piece has its own switch that lets the students see its answers and explanations. Each page is an address after the #:
+   give, <test>, <test>/listening, <test>/students, <test>/<student>, <test>/<student>/<piece>.
    The questions and the marking are the test's own: its page is opened out of sight and asked for its answer rows, so the
    tallies are always the ones in a student's report. One student's answers are that same report, opened in the test. */
 const LOCAL=/^(127\.0\.0\.1|(.+\.)?localhost)$/.test(location.hostname);
@@ -10,7 +11,8 @@ const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;'
 let KEY='',DEV='';try{KEY=localStorage.getItem('cx-me')||'';DEV=localStorage.getItem('cx-device')||''}catch(e){}
 function call(op,body){
  return fetch(CX_STORE,{method:'POST',headers:{'Content-Type':'text/plain'},body:JSON.stringify(Object.assign({op,key:KEY,device:DEV},body||{})),credentials:'omit',cache:'no-store',referrerPolicy:'no-referrer'})
-  .then(r=>r.json()).then(j=>{if(j&&j.ok===true)return j.result;throw new Error(j&&j.error||'')});
+  .then(r=>r.json()).catch(()=>null)   /* no connection, or no answer that can be read: the page's own words, never the browser's */
+  .then(j=>{if(j&&j.ok===true)return j.result;throw new Error(j&&j.error||'')});
 }
 const TESTS=Array.from({length:30},(_,i)=>{const n=i+1,mock=n%2===0;return {id:n===1?'practice':n===2?'mock':'t'+n,mock,name:(mock?'Full mock test ':'Practice test ')+n}});
 const testOf=id=>TESTS.find(t=>t.id===id);
@@ -22,8 +24,11 @@ let ME={},CLASS=null,removing=false,renaming=false,drawn=0;
 const students=()=>CLASS.students||[];
 const given=()=>Object.keys(CLASS.tests||{}).filter(testOf).sort((a,b)=>String(CLASS.tests[b].at).localeCompare(String(CLASS.tests[a].at)));
 const onTest=(s,t)=>(s.tests||{})[t]||{};
-const finished=(s,t)=>/^(Done|Being marked)/.test(onTest(s,t).status||'');
-const count=t=>students().filter(s=>finished(s,t)).length;
+const NAME=cxPieces.names;
+const pieces=t=>{const k=((CLASS.tests||{})[t]||{}).skills||{};return cxPieces.order.filter(p=>k[p])};
+const onPiece=(s,t,p)=>(onTest(s,t).skills||{})[p]||{};
+const count=(t,p)=>students().filter(s=>cxPieces.done(onPiece(s,t,p))).length;
+const finished=(s,t)=>pieces(t).every(p=>cxPieces.done(onPiece(s,t,p)));
 const people=n=>n+(n===1?' student':' students');
 const link=(to,text,cls)=>'<a class="'+cls+'" href="#'+to+'">'+text+'</a>';
 
@@ -41,9 +46,9 @@ function mount(html,cls){return new Promise((ok,no)=>{
    once: Module 1, then both forms of Module 2. */
 const ASK=`(rec=>{
  const set=(resp,route)=>[[RESP,resp],[ROUTE,route]].forEach(([to,from])=>{Object.keys(to).forEach(k=>delete to[k]);Object.assign(to,from||{})});
- const rows=()=>SEC.flatMap(s=>collect(s).map(r=>({id:r.id,sec:s.name,task:r.task,ok:r.ok,typed:!!r.typed,mine:r.mine,right:r.right,options:r.options,stem:r.stem,why:r.explain,
+ const rows=only=>SEC.filter(s=>!only||only[s.key]).flatMap(s=>collect(s).map(r=>({id:r.id,sec:s.name,task:r.task,ok:r.ok,typed:!!r.typed,mine:r.mine,right:r.right,options:r.options,stem:r.stem,why:r.explain,
   said:r.item&&(r.item.script||r.type==='cr')?scriptHtml(r.item):''})));
- if(rec){set(rec.resp,rec.route);return rows()}
+ if(rec){set(rec.resp,rec.route);return rows(rec.route||{})}
  const all=['upper','lower'].flatMap(stage=>{set({},Object.fromEntries(SEC.map(s=>[s.key,{stage}])));return rows()});
  return all.filter((r,i)=>all.findIndex(x=>x.id===r.id)===i);
 })`;
@@ -64,7 +69,7 @@ function home(){
   :'<h1 tabindex="-1">'+(cut>0?esc(name.slice(0,cut))+' <em>'+esc(name.slice(cut+1))+'</em>':'<em>'+esc(name)+'</em>')+'</h1><p class="sub">'+people(n)+' <button class="link" type="button" id="rename" style="margin-left:10px">Rename the class</button></p>';
  let h=ME.name?'':'<form class="card name" id="meF" style="margin-bottom:22px"><label for="fn">What is your name? Your students will see it.</label><input class="field" id="fn" autocomplete="name" maxlength="40"><button class="btn" type="submit">Save</button><p class="err" id="meE" role="alert"></p></form>';
  h+='<div class="head"><div>'+title+'</div>'+link('give','Give a test','btn')+'</div><div class="grid"><div class="stack">';
- h+=ts.map(t=>{const x=CLASS.tests[t];return '<a class="test" href="#'+t+'"><span><b>'+testOf(t).name+'</b><span class="s">'+(n?count(t)+' of '+n+' finished.':'No students yet.')+' <span style="white-space:nowrap">Given '+day(x.at)+'</span></span></span><span class="pill '+(x.open?'p-ok">Answers open':'p-new">Answers hidden')+'</span></a>'}).join('')
+ h+=ts.map(t=>{const x=CLASS.tests[t];const ps=pieces(t),on=ps.filter(p=>x.skills[p].open).length;return '<a class="test" href="#'+t+'"><span><b>'+testOf(t).name+'</b><span class="s ps">'+ps.map(p=>'<span>'+NAME[p]+(n?': '+count(t,p)+' of '+n+' finished':'')+'</span>').join('')+'</span><span class="s">'+(n?'':'No students yet. ')+'<span style="white-space:nowrap">Given '+day(x.at)+'</span></span></span><span class="pill '+(on===0?'p-new">Answers hidden':on===ps.length?'p-ok">Answers open':'">Some answers open')+'</span></a>'}).join('')
   ||'<div class="card"><b>No tests yet</b><p class="sub">Give a practice test or a mock test to the whole class.</p></div>';
  h+='</div><div class="card"><h2>Students</h2><div class="sub">Class code</div><div class="code">'+esc(CLASS.code)+'</div><button class="ghost" type="button" id="copy">Copy the code</button><p class="sub">New students type it on their own page.'+(CLASS.seats?' '+CLASS.used+' of '+CLASS.seats+' places used.':'')+'</p>';
  if(n)h+='<ul class="list">'+students().map(s=>'<li>'+esc(s.name||'No name yet')+(removing?'<button class="ghost" type="button" data-remove="'+esc(s.id)+'" aria-label="Remove '+esc(s.name||'this student')+'">Remove</button>':ts.length?'<span>'+ts.filter(t=>finished(s,t)).length+' of '+ts.length+(ts.length===1?' test':' tests')+' done</span>':'')+'</li>').join('')+'</ul><button class="link" type="button" id="removing">'+(removing?'Finish removing':'Remove a student')+'</button>';
@@ -76,57 +81,66 @@ function give(){
  const list=mock=>left(mock).map(t=>'<label class="pick"><input type="radio" name="t" value="'+t.id+'">'+t.name+'</label>').join('');
  const col=(title,mock)=>'<div role="radiogroup" aria-label="'+title+'"><h2>'+title+'</h2>'+(list(mock)?'<div class="picks">'+list(mock)+'</div>':'<p class="sub">Your class has all of these.</p>')+'</div>';
  return link('','Back to the class','back')+head('Give a test')+'<form id="giveF"><div class="two">'+col('Practice tests',false)+col('Mock tests',true)
-  +'</div><div class="card after"><b>Students will see their score.</b><p class="sub">The answers and explanations stay with you until you turn them on.</p></div><p class="err" id="giveE" role="alert" style="margin:0 0 12px"></p><button class="btn" type="submit">Give it to the class</button></form>';
+  +'</div><p class="card after" id="wholeT" hidden>Your students take a mock from start to finish, like the real test.</p><fieldset class="card after" id="partsT" hidden><legend>What will they take?</legend><div class="kinds">'+cxPieces.order.map(p=>'<label class="pick"><input type="checkbox" name="p" value="'+p+'" checked>'+NAME[p]+'</label>').join('')+'</div></fieldset><div class="card after"><b>Students will see their score.</b><p class="sub">The answers and explanations stay with you until you turn them on.</p></div><p class="err" id="giveE" role="alert" style="margin:0 0 12px"></p><button class="btn" type="submit">Give it to the class</button></form>';
 }
-function release(t){const on=!!CLASS.tests[t].open;
- return '<div><b>'+(on?'Students can see the answers and explanations':'Only you can see the answers and explanations')+'</b><p>'+(on?'Turn it off to hide them again.':'Students see their score. Turn it on when you are ready.')+'</p><p class="err" id="swE" role="alert"></p></div><button class="sw" type="button" role="switch" id="sw" aria-checked="'+on+'" aria-label="Students see the answers and explanations">'+(on?'On':'Off')+'<i></i></button>'}
-function testPage(t,view,d){
- const n=students().length,tab=(to,text,on)=>'<a href="#'+to+'"'+(on?' aria-current="page"':'')+'>'+text+'</a>';
- return link('','Back to the class','back')+head(testOf(t).name,n?count(t)+' of '+n+(n===1?' student has':' students have')+' finished.':'No students yet.')+'<div class="release" id="rel">'+release(t)+'</div><nav class="tabs" aria-label="'+testOf(t).name+'">'+tab(t,'Questions',!view)+tab(t+'/students','Students',!!view)+'</nav>'
-  +(view?table(t):d?questions(d):'<p class="state">Opening the questions…</p>');
+/* one row for each piece: how many finished, and its switch; a piece not given yet has a Give button instead */
+function release(t){const n=students().length,k=CLASS.tests[t].skills||{};
+ return '<p class="rh">Students always see their score. Turn on the answers and explanations when you are ready.</p>'+cxPieces.order.map(p=>{const x=k[p],on=!!(x&&x.open);
+  return '<div class="rr" data-row="'+p+'"><div><b>'+NAME[p]+'</b><p>'+(x?(n?count(t,p)+' of '+n+' finished':'No students yet'):'Not given yet')+'</p></div>'
+   +(x?'<button class="sw" type="button" role="switch" data-open="'+p+'" aria-checked="'+on+'" aria-label="'+NAME[p]+': students see the answers and explanations"><span>'+(on?'Answers open':'Answers hidden')+'</span><i></i></button>'
+    :'<button class="ghost" type="button" data-give="'+p+'" aria-label="Give '+NAME[p]+' to the class">Give</button>')+'<p class="err" role="alert"></p></div>'}).join('')}
+const asked=(t,view)=>{const had=pieces(t).filter(p=>p!=='ws');return had.includes(view)?view:had[0]||''};   /* the questions on the page */
+function testPage(t,view){
+ const n=students().length,tab=(to,text,on)=>'<a href="#'+to+'"'+(on?' aria-current="page"':'')+'>'+text+'</a>',list=view==='students',p=asked(t,view);
+ return link('','Back to the class','back')+head(testOf(t).name,n?people(n)+' in the class.':'No students yet.')+'<div class="release" id="rel">'+release(t)+'</div><nav class="tabs" aria-label="'+testOf(t).name+'">'+tab(t,'Questions',!list)+tab(t+'/students','Students',list)+'</nav>'
+  +(list?table(t):p?'<nav class="tabs two-tabs" aria-label="Questions">'+pieces(t).filter(x=>x!=='ws').map(x=>tab(t+'/'+x,NAME[x],x===p)).join('')+'</nav><p class="state">Opening the questions…</p>'
+   :'<p class="state">Writing and Speaking answers are under <a href="#'+t+'/students">Students</a>.</p>');
 }
-function questions(d){
+function questions(d,p){
  const names=Object.fromEntries(students().map(s=>[s.id,s.name||'No name yet']));
- const rows=d.recs.filter(s=>d.rows[s.id]&&names[s.id]).map(s=>({name:names[s.id],by:Object.fromEntries(d.rows[s.id].map(r=>[r.id,r]))}));
+ const rows=d.recs.filter(s=>names[s.id]&&(d.rows[s.id]||[]).some(r=>r.sec===NAME[p])).map(s=>({name:names[s.id],by:Object.fromEntries(d.rows[s.id].map(r=>[r.id,r]))}));
  /* Module 2 differs between students: a question counts only the students who had it */
- const list=d.qs.map((q,i)=>{const had=rows.filter(s=>s.by[q.id]).map(s=>({name:s.name,r:s.by[q.id]}));return {q,i,had,ok:had.filter(x=>x.r.ok).length}});
+ const list=d.qs.filter(q=>q.sec===NAME[p]).map((q,i)=>{const had=rows.filter(s=>s.by[q.id]).map(s=>({name:s.name,r:s.by[q.id]}));return {q,i,had,ok:had.filter(x=>x.r.ok).length}});
  list.sort((a,b)=>(a.had.length?a.ok/a.had.length:2)-(b.had.length?b.ok/b.had.length:2)||a.i-b.i);
  const blank=r=>r.mine===undefined||r.mine==='';
- return '<p class="sub" style="margin:0 0 12px">'+(rows.length?'Reading and Listening answers from '+people(rows.length)+'. The questions the class missed most come first.':'No answers yet. These are the questions in the test.')+'</p>'+list.map(({q,had,ok})=>{
+ return '<p class="sub" style="margin:0 0 12px">'+(rows.length?NAME[p]+' answers from '+people(rows.length)+'. The questions the class missed most come first.':'No answers yet. These are the questions in the test.')+'</p>'+list.map(({q,had,ok})=>{
   const opt=(text,right,who)=>'<div class="opt'+(right?' r':'')+'"><span>'+text+(right?' <b>Correct</b>':'')+'</span><span class="n">'+esc(who.join(', '))+'</span></div>';
   const chose=v=>had.filter(x=>!x.r.ok&&x.r.mine===v).map(x=>x.name);
   const wrong=[...new Set(had.filter(x=>!x.r.ok&&!blank(x.r)).map(x=>x.r.mine))],none=had.filter(x=>!x.r.ok&&blank(x.r)).map(x=>x.name);
   const body=q.typed?opt(esc(q.right),true,[])+wrong.map(w=>opt(esc(w),false,chose(w))).join(''):q.options.map((o,j)=>opt(L[j]+'. '+o,j===q.right,chose(j))).join('');
-  return '<article class="q"><div class="m"><span>'+esc(q.sec)+'. '+q.task+'</span><b>'+(had.length?ok+' of '+had.length+' right':'No answers yet')+'</b></div><div class="stem">'+q.stem+'</div>'+body+(none.length?opt('Left blank',false,none):'')
+  return '<article class="q"><div class="m"><span>'+q.task+'</span><b>'+(had.length?ok+' of '+had.length+' right':'No answers yet')+'</b></div><div class="stem">'+q.stem+'</div>'+body+(none.length?opt('Left blank',false,none):'')
    +'<p class="why"><b>Why:</b> '+q.why+'</p>'+(q.said?'<details class="said"><summary>What was said</summary>'+q.said+'</details>':'')+'</article>'}).join('');
 }
+/* the pieces of a test with answers to read: finished, and marked if it is Writing and Speaking */
+const answered=(s,t)=>pieces(t).filter(p=>cxPieces.done(onPiece(s,t,p))&&onPiece(s,t,p).state!=='Being marked');
 function table(t){
  if(!students().length)return '<p class="state">No students yet. Give your students the class code.</p>';
  const SK=['Reading','Listening','Writing','Speaking'];
+ const given=pieces(t),word=x=>'<span class="w">'+x+'</span>';
  return '<table><thead><tr><th scope="col">Student</th>'+SK.map(k=>'<th scope="col">'+k+'</th>').join('')+'<th scope="col" aria-label="Answers"></th></tr></thead><tbody>'+students().map(s=>{
-  const x=onTest(s,t),b=x.bands||{},has=k=>b[k]!==''&&b[k]!=null,name=esc(s.name||'No name yet')+(x.own?' <span class="pill">Self-study</span>':'');
-  if(!SK.some(has))return '<tr><td class="nm">'+name+'</td><td class="st" colspan="5"><span class="pill">'+esc(x.status&&x.status!=='Locked'?x.status:'Not started')+'</span></td></tr>';
-  const cell=k=>'<td class="b" data-l="'+k+'">'+(has(k)?band(b[k]):'<span aria-label="No score yet">–</span>')+'</td>';
-  const ws=has('Writing')||has('Speaking')?cell('Writing')+cell('Speaking'):'<td colspan="2" data-l="Writing and Speaking"><span class="pill">'+(x.status==='Being marked'?'Being marked':'Not finished')+'</span></td>';
-  return '<tr><td class="nm">'+name+'</td>'+cell('Reading')+cell('Listening')+ws+'<td class="go"><a class="ghost" href="#'+t+'/'+encodeURIComponent(s.id)+'" aria-label="Answers from '+esc(s.name)+'">Answers</a></td></tr>'}).join('')+'</tbody></table>';
+  const x=onTest(s,t),name=esc(s.name||'No name yet')+(x.own?' <span class="pill">Self-study</span>':'');
+  const cells=(p,ks)=>{const y=onPiece(s,t,p),b=y.bands||{},has=k=>b[k]!==''&&b[k]!=null;
+   if(!given.includes(p)||!ks.some(has))return '<td'+(ks.length>1?' colspan="2"':'')+' data-l="'+ks.join(' and ')+'">'+word(given.includes(p)?esc(y.state||'Not started'):'Not given')+'</td>';
+   return ks.map(k=>'<td class="b" data-l="'+k+'">'+(has(k)?band(b[k]):'<span aria-label="No score yet">–</span>')+'</td>').join('')};
+  const open=answered(s,t).length;
+  return '<tr><td class="nm">'+name+'</td>'+cells('reading',['Reading'])+cells('listening',['Listening'])+cells('ws',['Writing','Speaking'])+'<td class="go">'+(open?'<a class="ghost" href="#'+t+'/'+encodeURIComponent(s.id)+'" aria-label="Answers from '+esc(s.name)+'">Answers</a>':'')+'</td></tr>'}).join('')+'</tbody></table>';
 }
 /* one student: the report the student gets, inside the test's own page, as tall as it is */
 async function onePage(t,id,part,tick){
  const s=students().find(x=>x.id===id),d=await openTest(t);if(tick!==drawn)return;
- const rec=d.recs.find(x=>x.id===id)||{},has=['rl','ws'].filter(k=>rec[k]),p=has.includes(part)?part:has[0],to=t+'/'+encodeURIComponent(id);
- const NAMES={rl:'Reading and Listening',ws:'Writing and Speaking'};
- $('one').innerHTML=(has.length>1?'<nav class="tabs" aria-label="Parts">'+has.map(k=>'<a href="#'+to+(k==='ws'?'/ws':'')+'"'+(k===p?' aria-current="page"':'')+'>'+NAMES[k]+'</a>').join('')+'</nav>':'')
+ const rec=d.recs.find(x=>x.id===id)||{},has=pieces(t).filter(k=>k==='ws'?rec.ws:rec.rl&&(rec.rl.route||{})[k]),p=has.includes(part)?part:has[0],to=t+'/'+encodeURIComponent(id);
+ $('one').innerHTML=(has.length?'<nav class="tabs" aria-label="Parts">'+has.map(k=>'<a href="#'+to+'/'+k+'"'+(k===p?' aria-current="page"':'')+'>'+NAME[k]+'</a>').join('')+'</nav>':'')
   +(p?'<p class="state" id="wait">Opening the answers…</p><div id="repbox"></div>':'<p class="state">No answers yet.</p>');
  if(!p)return;
- const html=await shell(t,p);if(tick!==drawn)return;
+ const kind=p==='ws'?'ws':'rl',html=cxPieces.page(await shell(t,kind),{piece:p,view:true});if(tick!==drawn)return;
  const f=await mount(html,'rep');if(tick!==drawn){f.remove();return}
- f.title=NAMES[p]+', '+(s?s.name:'')+', '+testOf(t).name;
+ f.title=NAME[p]+', '+(s?s.name:'')+', '+testOf(t).name;
  const doc=f.contentDocument,st=doc.createElement('style');
  st.textContent='html,body{background:transparent!important}body{min-height:0!important;padding-bottom:0!important}body>footer,.againrow,#again{display:none!important}.wrap{padding-left:0!important;padding-right:0!important;max-width:none!important}.screen{padding-top:6px!important}';
  doc.head.appendChild(st);dress();
  const fit=()=>{f.style.height=Math.ceil(doc.body.getBoundingClientRect().height)+'px'};
  new f.contentWindow.ResizeObserver(fit).observe(doc.body);
- f.contentWindow.postMessage({cx:'report',rec:rec[p],next:false,retrySpeaking:false},'*');
+ f.contentWindow.postMessage({cx:'report',rec:cxPieces.record(rec[kind],p),next:false,retrySpeaking:false},'*');
  for(let i=0;i<40&&!doc.querySelector('#sc-results.on');i++)await new Promise(r=>setTimeout(r,50));
  if(tick!==drawn)return;
  if(!doc.querySelector('#sc-results.on')){f.remove();throw new Error()}
@@ -145,29 +159,33 @@ function draw(){
  const tick=++drawn,[a,b,c]=location.hash.slice(1).split('/'),t=testOf(a)&&(CLASS.tests||{})[a]?a:'';
  if(a==='give')put(give());
  else if(!t){put(home());HELD={}}
- else if(b&&b!=='students'){
+ else if(b&&b!=='students'&&!NAME[b]){
   let id='';try{id=decodeURIComponent(b)}catch(e){}
   const s=students().find(x=>x.id===id);if(!s){location.replace('#'+t+'/students');return}
   put(link(t+'/students','Back to '+testOf(t).name,'back')+head(esc(s.name||'No name yet'),testOf(t).name)+'<div id="one"><p class="state">Opening the answers…</p></div>');
-  onePage(t,id,c==='ws'?'ws':'rl',tick).catch(e=>{if(tick===drawn)$('one').innerHTML='<p class="state">'+problem(e)+'</p>'});
+  onePage(t,id,c,tick).catch(e=>{if(tick===drawn)$('one').innerHTML='<p class="state">'+problem(e)+'</p>'});
  }else{
-  put(testPage(t,b,null));
-  if(!b)openTest(t).then(d=>{if(tick===drawn)document.querySelector('main>.state').outerHTML=questions(d)}).catch(e=>{if(tick===drawn)document.querySelector('main>.state').innerHTML=problem(e)});
+  put(testPage(t,b));const p=asked(t,b);
+  if(b!=='students'&&p)openTest(t).then(d=>{if(tick===drawn)document.querySelector('main>.state').outerHTML=questions(d,p)}).catch(e=>{if(tick===drawn)document.querySelector('main>.state').innerHTML=problem(e)});
  }
 }
 function refresh(){return call('exams_class').then(r=>{CLASS=r})}
 window.addEventListener('hashchange',()=>{removing=renaming=false;draw();scrollTo(0,0);const h=document.querySelector('h1');if(h)h.focus({preventScroll:true});
  if(!location.hash.slice(1))refresh().then(()=>{if(!location.hash.slice(1)&&!renaming&&!removing&&!$('ask').open)draw()}).catch(()=>{})});
 const busy=(box,on)=>box.querySelectorAll('button,input').forEach(x=>x.disabled=on);
-function act(box,err,op,body,then){busy(box,true);err.textContent='';call(op,body).then(then).catch(e=>{busy(box,false);err.textContent=e.message||SAVED})}
+function act(box,err,op,body,then){const at=document.activeElement;busy(box,true);err.textContent='';call(op,body).then(then).catch(e=>{busy(box,false);err.textContent=e.message||SAVED;
+ if(box.contains(at)&&document.activeElement===document.body)at.focus({preventScroll:true})})}   /* a disabled button loses the keyboard's place */
 document.addEventListener('submit',e=>{e.preventDefault();const f=e.target;
  if(f.id==='nameF'){const v=$('nm').value.trim();if(!v){$('nameE').textContent='Type a name for the class.';return}
   act(f,$('nameE'),'exams_class_save',{name:v},()=>{CLASS.name=v;renaming=false;draw();$('rename').focus()})}
  if(f.id==='meF'){const v=$('fn').value.trim();if(!v){$('meE').textContent='Type your name.';return}
   act(f,$('meE'),'exams_me_save',{name:v},r=>{ME.name=r&&r.name||v;who();draw()})}
- if(f.id==='giveF'){const x=f.querySelector(':checked');if(!x){$('giveE').textContent='Choose a test first.';return}
-  act(f,$('giveE'),'exams_class_give',{test:x.value},()=>refresh().catch(()=>{(CLASS.tests=CLASS.tests||{})[x.value]={at:new Date().toISOString(),open:false}}).then(()=>{location.hash=''}))}
+ if(f.id==='giveF'){const x=f.querySelector('[name=t]:checked'),mock=x&&cxPieces.whole(x.value),skills=mock?undefined:[...f.querySelectorAll('[name=p]:checked')].map(p=>p.value);if(!x){$('giveE').textContent='Choose a test first.';return}
+  if(!mock&&!skills.length){$('giveE').textContent='Choose what they will take: at least one part.';return}
+  act(f,$('giveE'),'exams_class_give',{test:x.value,skills},r=>{CLASS=r;location.hash=''})}
 });
+/* what they will take is asked for a practice test only */
+document.addEventListener('change',e=>{if(e.target.name!=='t')return;const mock=cxPieces.whole(e.target.value);$('partsT').hidden=mock;$('wholeT').hidden=!mock;$('giveE').textContent=''});
 let leaving='';
 document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
  if(b.id==='rename'){renaming=true;draw();$('nm').focus();$('nm').select()}
@@ -177,8 +195,10 @@ document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)r
  else if(b.dataset.remove){leaving=b.dataset.remove;const s=students().find(x=>x.id===leaving);$('askH').textContent='Remove '+(s.name||'this student')+' from the class?';$('askE').textContent='';$('ask').showModal();$('askNo').focus()}
  else if(b.id==='askNo')$('ask').close();
  else if(b.id==='askYes')act($('ask'),$('askE'),'exams_class_remove',{id:leaving},r=>{CLASS=r;busy($('ask'),false);$('ask').close();removing=removing&&students().length>0;draw()});
- else if(b.id==='sw'){const t=location.hash.slice(1).split('/')[0],on=!CLASS.tests[t].open;
-  act($('rel'),$('swE'),'exams_class_open',{test:t,open:on},()=>{CLASS.tests[t].open=on;if($('rel')&&location.hash.slice(1).split('/')[0]===t){$('rel').innerHTML=release(t);$('sw').focus({preventScroll:true})}})}
+ else if(b.dataset.open||b.dataset.give){const t=location.hash.slice(1).split('/')[0],p=b.dataset.open||b.dataset.give,here=()=>$('rel')&&location.hash.slice(1).split('/')[0]===t;
+  const then=()=>{if(!here())return;if(b.dataset.give)draw();else $('rel').innerHTML=release(t);const next=document.querySelector('[data-open="'+p+'"]');if(next)next.focus({preventScroll:true})},err=b.closest('.rr').querySelector('.err');
+  if(b.dataset.give)act($('rel'),err,'exams_class_give',{test:t,skills:[p]},r=>{CLASS=r;then()});
+  else{const on=!CLASS.tests[t].skills[p].open;act($('rel'),err,'exams_class_open',{test:t,skill:p,open:on},r=>{CLASS=r;then()})}}
 });
 function who(){$('who').hidden=!ME.name;$('whoN').textContent=ME.name||'';$('whoA').textContent=(ME.name||'').charAt(0).toUpperCase()}
 const fail=t=>put('<p class="state">'+t+'</p>');
