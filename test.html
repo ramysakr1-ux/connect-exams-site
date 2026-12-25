@@ -41,6 +41,8 @@ iframe.in{opacity:1}
 <div class="bar"><div class="in"><a class="lock" href="./" aria-label="Connect exams, home page"><svg viewBox="0 0 120 120" fill="none" aria-hidden="true"><path d="M56.1 42.2 A 24 24 0 1 0 56.1 77.8" stroke="#c79a4b" stroke-width="12" stroke-linecap="round"/><path d="M96.1 42.2 A 24 24 0 1 0 96.1 77.8" stroke="#f3efe6" stroke-width="12" stroke-linecap="round"/></svg><span class="w">Connect</span><span class="r"></span><span class="n">EXAMS</span></a><a class="back" href="me">Your page</a></div></div>
 <p class="state" id="state" hidden></p>
 <div class="load" id="load" role="status"><span class="tile"><svg viewBox="0 0 120 120" fill="none" aria-hidden="true"><path d="M56.1 42.2 A 24 24 0 1 0 56.1 77.8" stroke="#c79a4b" stroke-width="12" stroke-linecap="round"/><path d="M96.1 42.2 A 24 24 0 1 0 96.1 77.8" stroke="#f3efe6" stroke-width="12" stroke-linecap="round"/></svg></span><p id="loadT">Opening your test…</p></div>
+<script src="tests/score-comparison.js"></script>
+<script src="tests/score-estimate.js?v=1"></script>
 <div class="keep" id="keep" role="alert" hidden><b>Your Reading and Listening results haven’t finished saving.</b><br>Check your connection, then try again.<br><button type="button" id="keepGo">Try again</button></div>
 <script>
 /* THE TEST HOLDER (Ramy, 14 Dec 2026). test.html#practice or #mock, opened from the student's page.
@@ -84,7 +86,7 @@ function cxDress(){try{const d=frame&&frame.contentDocument;if(!d||!d.documentEl
 document.addEventListener('cx-theme',cxDress);
 function mount(src){
  frame=document.createElement('iframe');frame.title=(TEST==='mock'||TEST==='t4'||TEST==='t6'||TEST==='t8'||TEST==='t10'||TEST==='t12'||TEST==='t14'||TEST==='t16'||TEST==='t18'||TEST==='t20'||TEST==='t22'||TEST==='t24'||TEST==='t26'||TEST==='t28'||TEST==='t30')?'Full mock test':TEST==='diagnostic'?'Diagnostic':'Practice test';
- frame.allow='microphone; autoplay; fullscreen';frame.src=src+(src.startsWith('blob:')?'':'?v=2026121704'+(practiceMode?'&mode='+practiceMode:''))+(REC?'#cx-report':'');
+ frame.allow='microphone; autoplay; fullscreen';frame.src=src+(src.startsWith('blob:')?'':'?v=2026122501'+(practiceMode?'&mode='+practiceMode:''))+(REC?'#cx-report':'');
  frame.addEventListener('load',()=>{
   cxDress();
   loaded();
@@ -171,8 +173,10 @@ async function diagSend(d){
   catch(e){if(!/already with us/.test(e.message||''))throw e;me=await call('exams_me')}
   const rl={},p=(me[TEST]&&me[TEST].parts.rl)||{};
   let rec=null;try{rec=(await call('exams_report',{test:TEST})).rl}catch(e){}
-  ['Reading','Listening'].forEach(k=>{const b=p.bands&&p.bands[k];if(b===''||b==null)return;const ts=rec&&rec.sum&&Array.isArray(rec.sum.tasks)?rec.sum.tasks.filter(t=>t.sec===k):[];
-   rl[k]={band:Number(b),right:ts.reduce((a,t)=>a+t.right,0),total:ts.reduce((a,t)=>a+t.total,0)}});
+  // a section with no estimate has no band in the store: the cell says so, where it used to say "Being marked"
+  const half=TEST==='diagnostic'?1:.5,est=window.cxEst;
+  ['Reading','Listening'].forEach(k=>{const b=p.bands&&p.bands[k],none=b===''||b==null;if(none&&!(est&&p.band))return;const ts=rec&&rec.sum&&Array.isArray(rec.sum.tasks)?rec.sum.tasks.filter(t=>t.sec===k):[];
+   rl[k]={band:none?null:Number(b),text:est?est.endCell(k,none?null:b,half):'',right:ts.reduce((a,t)=>a+t.right,0),total:ts.reduce((a,t)=>a+t.total,0)}});
   diagBusy=false; tell({cx:'diag-sent',ok:true,rl});
  }catch(e){tell({cx:'diag-sent',ok:false,error:/another browser|link doesn/.test(e&&e.message||'')?e.message:''})}
  finally{diagBusy=false}
@@ -194,6 +198,31 @@ function reviewCopy(html){
   .replaceAll("Your Writing and Speaking results will be available in about 75 minutes. We’ll email you when they’re ready.",DONE)
   .replaceAll("Writing and Speaking results are usually ready in about 75 minutes. If an answer needs review, we aim to finish within 24 hours of submission. We’ll email you when they’re ready.",DONE);
 }
+/* THE SCORE ESTIMATE IN A PAID TEST (Ramy, 25 Dec 2026). The private shells keep the scoring they were packed with, so
+   the shared rule (tests/score-estimate.js) is written into the page and the old lines are swapped for calls to it.
+   Every swap must find its text exactly once; if one does not, the shell is left as it was packed. */
+function scoreFix(html,part,est){
+ const swaps=part==='rl'?[
+  ["const b = bandFor(sec.key, right, rows.length, r.stage);","const b = cxEst.forRows(sec, rows, r.stage, CX_VIEW);"],
+  ["const overall = Math.round(per.reduce((a, p) => a + p.band, 0) / per.length * 2) / 2;","const overall = cxEst.average(per.map(p => p.band));"],
+  ["band: overall, bands:","band: cxEst.partBand(per.map(p => p.band)), bands:"],
+  [/\$\('scoreHero'\)\.innerHTML = per\.map\([\s\S]*?The real test may differ\.';/g,"$('scoreHero').innerHTML = cxEst.hero(per, overall, 0.5); $('estNote').innerHTML = cxEst.note(0.5);"],
+  ["'ETS comparison: '","'Estimate: '"],
+  ["<head>","<head><script>"+est+"<\/script>"]
+ ]:part==='ws'?[
+  ["bandTxt(r.band) + '</div>'","(r.text || bandTxt(r.band)) + '</div>'"],
+  ["'ETS comparison: '","'Estimate: '"]
+ ]:[];
+ if(!swaps.length||(part==='rl'&&(!est||/<\/script/i.test(est))))return html;
+ let out=html;
+ for(const [a,b] of swaps){
+  const n=typeof a==='string'?out.split(a).length-1:(out.match(a)||[]).length;
+  if(n!==1)return html;
+  out=out.replace(a,()=>b);
+ }
+ return out;
+}
+const estSource=()=>fetch('tests/score-estimate.js?v=1').then(r=>r.ok?r.text():'').catch(()=>'');
 // A packed page has no address of its own, so the mode the student chose in Reading is handed to Writing this way.
 const withMode=html=>practiceMode?html.replace('<head>','<head><script>window.cxSearch="?mode='+practiceMode+'"<\/script>'):html;
 async function mock(part){
@@ -207,14 +236,14 @@ async function mock(part){
  if(!man || man.shell!==expectedShell || !Array.isArray(man.bundles) || !man.bundles.length || man.bundles.length>20
    || man.bundles.some((f,i)=>f!==(modern?id+'-'+part+'-assets-'+(i+1):part+'-'+((TEST==='t4'?22:61)+i))+'.json'))
    throw new Error('The '+KIND+' isn’t ready yet.');
- if(REC){const shell=await get(man.shell);return URL.createObjectURL(new Blob([withMode(reviewCopy(shell).replace(/cx-audio:(\d+)/g,''))],{type:'text/html'}))}
+ if(REC){const [shell,est]=await Promise.all([get(man.shell),estSource()]);return URL.createObjectURL(new Blob([withMode(scoreFix(reviewCopy(shell).replace(/cx-audio:(\d+)/g,''),part,est))],{type:'text/html'}))}
  const files=[man.shell,...man.bundles];
  const out=new Array(files.length);let got=0,next=0;
  const worker=async()=>{while(next<files.length){const i=next++;out[i]=await get(files[i]);got++;loading('Loading the '+KIND+'… '+got+' of '+files.length)}};
- await Promise.all([worker(),worker(),worker()]);
+ const [est]=await Promise.all([estSource(),worker(),worker(),worker()]);
  const clips={};out.slice(1).forEach(s=>Object.assign(clips,JSON.parse(s)));
  // Tests 9, 11 and 13 add "?v=..." to nine recordings. Here a recording is the sound itself, not an address, and those letters stop it playing.
- const html=reviewCopy(out[0]).replace(/for\(const id of \[[^\]]*\]\) AU\[id\] \+= '\?v=\w+';/g,'').replace(/cx-audio:(\d+)/g,(m,i)=>clips[i]||'');
+ const html=scoreFix(reviewCopy(out[0]),part,est).replace(/for\(const id of \[[^\]]*\]\) AU\[id\] \+= '\?v=\w+';/g,'').replace(/cx-audio:(\d+)/g,(m,i)=>clips[i]||'');
  return URL.createObjectURL(new Blob([withMode(html)],{type:'text/html'}));
 }
 (async()=>{

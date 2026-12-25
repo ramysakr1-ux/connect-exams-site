@@ -69,7 +69,7 @@ a{color:inherit;text-decoration:none}
 .t{font-weight:600;font-size:16px}
 .s{font-size:14px;color:var(--muted);margin-top:3px;line-height:1.4}
 .s b{color:var(--ink);font-weight:600}
-.bd{font-family:'Instrument Serif',Georgia,serif;font-size:32px;line-height:1;color:var(--ink)}
+.bd{font-family:'Instrument Serif',Georgia,serif;font-size:32px;line-height:1;color:var(--ink);white-space:nowrap}
 .act{margin-top:14px;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
 .code{margin-top:4px}
 .buy{margin-top:12px;display:flex;align-items:center;gap:12px;flex-wrap:wrap}.buy .soon{font-size:13px;color:var(--muted)}.buy .dark:disabled{opacity:.45;cursor:default}
@@ -123,7 +123,10 @@ a{color:inherit;text-decoration:none}
 .sk.all{background:var(--night);border-color:var(--night);color:#fff}
 .sk .lab{font-size:10px}
 .sk.all .lab{color:#cfd5db}
-.sk .b{font-family:'Instrument Serif',Georgia,serif;font-size:30px;line-height:1.05;margin-top:4px}
+.sk .b{font-family:'Instrument Serif',Georgia,serif;font-size:30px;line-height:1.05;margin-top:4px;white-space:nowrap}
+.sk.none .b{font-size:20px;line-height:1.2;margin-top:8px}
+.lab.rough{margin:0 0 8px}
+.nb{white-space:nowrap}
 .sk.all .b{color:#e0b56a}
 .sk .cf{font-size:12px;font-weight:600;color:var(--muted)}
 .sk.all .cf{color:#cfd5db}
@@ -212,6 +215,7 @@ main :is(.cx-coach,.work) p>b:first-child+br{display:none}
 <main class="in" id="main"><p class="state" id="state">Opening your page…</p></main>
 <footer class="in"><div class="foot"><span>Connect exams · TOEFL, IELTS and PTE preparation</span><a class="mail" href="mailto:exams@celtaconnect.com">exams@celtaconnect.com</a></div></footer>
 <script src="tests/score-comparison.js"></script>
+<script src="tests/score-estimate.js?v=1"></script>
 <script>
 /* THE DIAGNOSTIC (Ramy, 14 Dec 2026: "build it"): stop 1, free. Reading and Listening are scored at once; Writing and
    Speaking are marked by Connect and are usually ready in about 75 minutes, with a 24-hour review target ("Being marked" until then). Its report: the four bands
@@ -240,8 +244,31 @@ const NAMES={IELTS:'IELTS',TOEFL:'TOEFL iBT',PTE:'PTE Academic'};
 const day=iso=>{const d=new Date(iso);return isNaN(d)?'':d.toLocaleDateString('en-US',{month:'long',day:'numeric'})};
 const testDay=s=>{const m=/^(\d{4})-(\d\d)-(\d\d)$/.exec(s||'');return m?new Date(+m[1],m[2]-1,+m[3]).toLocaleDateString('en-US',{weekday:'long',month:'long',day:'numeric'}).replace(/ (\d+)$/,'\u00a0$1'):''};
 const band=b=>(b===''||b==null)?'':Number(b).toFixed(1);
-const comparison=(section,value)=>{const x=window.cxScoreComparison&&window.cxScoreComparison(section,value);return x?'<span class="comparison">'+(x.isThreshold?'ETS: '+x.value+' / 120'+(x.nextThreshold?' (next band: '+x.nextThreshold+')':''):'ETS: '+x.value+' / 30')+'</span>':''};
-const comparisonNote='<p class="comparison-note">ETS comparison with the earlier score scale: section ranges and overall band thresholds. These practice bands are estimates, not official scores.</p>';
+/* EVERY FIGURE IS AN ESTIMATE (Ramy, 25 Dec 2026). The rule and the words are in tests/score-estimate.js (cxEst).
+   Reading and Listening show a range: half a band either side on a full test, one band on the short Diagnostic.
+   The overall figure shows half a band either side, and only when all four sections have a band. Writing and
+   Speaking stay one figure. A section whose part is done but has no band in the store reads "No estimate". */
+const EST=window.cxEst,has=b=>!(b===''||b==null);
+function skCell(n,b,half,cls,none){
+ const fig=has(b)?EST.text(b,half):none?EST.words.none:'';
+ const line=has(b)?EST.oldLine(n,b,half):(none&&n==='Overall')?EST.words.overallNone:'';
+ return '<div class="sk'+(cls||'')+(!has(b)&&none?' none':'')+'"><div class="lab">'+n+'</div><div class="scoreline"><div class="b">'+esc(fig)+'</div>'+(line?'<span class="comparison">'+esc(line)+'</span>':'')+'</div></div>';
+}
+/* the four cells and the overall one. rlHalf is the Reading and Listening range: 0.5, or 1 for the Diagnostic */
+function fiveCells(t,rlHalf){
+ const parts=t.parts||{},rl=parts.rl||{},bands=Object.assign({},rl.bands,parts.ws&&parts.ws.bands),all=overallOf(t);
+ return skCell('Overall',all,.5,' all',true)+['Reading','Listening'].map(k=>skCell(k,bands[k],rlHalf,'',!!rl.band)).join('')+['Writing','Speaking'].map(k=>skCell(k,bands[k],0)).join('');
+}
+/* the overall band of a finished test: the store's figure, shown only when all four sections have a band */
+function overallOf(t){
+ const parts=t.parts||{},bands=Object.assign({},parts.rl&&parts.rl.bands,parts.ws&&parts.ws.bands),four=['Reading','Listening','Writing','Speaking'].map(k=>bands[k]);
+ if(!four.every(has))return null;
+ const said=Number(String(t.status||'').slice(6));
+ return said>0?said:EST.average(four);
+}
+const doneWords=(all,rough)=>all==null?'Done':'Done · '+(rough?'first rough band ':'estimate ')+'<span class="nb">'+EST.text(all,.5)+'</span>';   // HTML: the range stays on one line
+const doneBadge=all=>all==null?'':'<div class="bd">'+esc(EST.text(all,.5))+'</div>';
+const comparisonNote='<p class="comparison-note">'+esc(EST.words.every)+'</p>';
 let ME=null,openRep={},editTarget=false,DATA=null;
 /* THE TWO DATA BOXES (Ramy, 23 Dec 2026): once, the first time the page is opened; "Your data" at the foot of the page
    opens them again. DATA comes only from exams_me and exams_me_save; without it (an older store) nothing is asked. */
@@ -278,7 +305,7 @@ function weakest(rep){
 const tipText=t=>{t=String(t||'').replace(/^[^:]{2,40}:\s+/,'');return t.charAt(0).toUpperCase()+t.slice(1)};
 function partButtons(which,parts,cls){
  const t=which==='p'?'practice':which==='m'?'mock':which;
- return ['rl','ws'].filter(k=>parts[k]&&parts[k].band&&parts[k].report).map(k=>'<a class="'+(cls||'ghost')+'" href="test.html?v=41#'+t+'-'+k+'-report">'+PARTS[k]+' report</a>').join('');
+ return ['rl','ws'].filter(k=>parts[k]&&parts[k].band&&parts[k].report).map(k=>'<a class="'+(cls||'ghost')+'" href="test.html?v=42#'+t+'-'+k+'-report">'+PARTS[k]+' report</a>').join('');
 }
 function showFix(mark,source,target){
  const f=mark?.fix, text=String(source||'').replace(/\s+/g,' ').trim();
@@ -293,13 +320,14 @@ function showFix(mark,source,target){
  +'<p><b>Try next time</b><br>'+esc(f?.strategy||'Listen for the whole phrase. Repeat it once, keeping the short words in place.')+'</p></div>';
 }
 
-function fourSummary(bands,focus){
- const rows=['Reading','Listening','Writing','Speaking'].map(k=>[k,Number(bands[k])]).filter(x=>x[1]>0);
+function fourSummary(bands,focus,rlHalf){
+ const rows=['Reading','Listening','Writing','Speaking'].map((k,i)=>[k,Number(bands[k]),i<2?rlHalf:0]).filter(x=>x[1]>0);
  if(rows.length!==4)return '';
  const lo=Math.min(...rows.map(x=>x[1])),hi=Math.max(...rows.map(x=>x[1]));
- const list=v=>new Intl.ListFormat('en-US').format(rows.filter(x=>x[1]===v).map(x=>x[0]));
- const line=lo===hi?'All four skills are at band '+hi.toFixed(1)+'.':'Your highest band is '+hi.toFixed(1)+' in '+list(hi)+'. Focus on '+list(lo)+' next (band '+lo.toFixed(1)+').';
- return '<div class="work"><h3>Your performance</h3><p>'+esc(line)+'</p>'+(focus?'<p><b>Recommended practice</b><br>Start with '+esc(focus)+'.</p>':'')+'</div>';
+ const at=v=>rows.filter(x=>x[1]===v),fig=x=>'<span class="nb">'+EST.text(x[1],x[2])+'</span>';   // a range stays on one line
+ const list=v=>new Intl.ListFormat('en-US').format(at(v).map(x=>x[0]+' ('+fig(x)+')'));
+ const line=lo===hi?'All four skills are at about band '+hi.toFixed(1)+'.':'Your highest estimate is '+list(hi)+'. Focus on '+(at(lo).length===1?at(lo)[0][0]+' next ('+fig(at(lo)[0])+')':list(lo)+' next')+'.';
+ return '<div class="work"><h3>Your performance</h3><p>'+line+'</p>'+(focus?'<p><b>Recommended practice</b><br>Start with '+esc(focus)+'.</p>':'')+'</div>';
 }
 function reviewTiming(ws){
  if(ws?.delayed)return 'Your review is taking longer than expected. We’re sorry for the delay. We’ll email you as soon as your results are ready.';
@@ -312,12 +340,11 @@ function markingStage(n,name,id,t){
 }
 function report(which,t){
  if(!openRep[which])return '';
- const parts=t.parts,bands=Object.assign({},parts.rl&&parts.rl.bands,parts.ws&&parts.ws.bands),all=t.status.slice(6);
- const cell=(n,b,cls)=>'<div class="sk'+(cls||'')+'"><div class="lab">'+n+'</div><div class="scoreline"><div class="b">'+esc(band(b))+'</div>'+comparison(n,b)+'</div></div>';
- let h='<div class="four"><div class="sk4">'+cell('Overall',all,' all')+['Reading','Listening','Writing','Speaking'].map(s=>cell(s,bands[s])).join('')+'</div>'+comparisonNote;
+ const parts=t.parts,bands=Object.assign({},parts.rl&&parts.rl.bands,parts.ws&&parts.ws.bands);
+ let h='<div class="four"><div class="sk4">'+fiveCells(t,.5)+'</div>'+comparisonNote;
  const rep=REPS[which];
  if(rep==='error')h+='<p class="err">Your report didn\'t open. Try again in a moment.</p>';
- else if(rep&&rep!=='loading'){const w=weakest(rep);h+=fourSummary(bands,w[0]?.name);
+ else if(rep&&rep!=='loading'){const w=weakest(rep);h+=fourSummary(bands,w[0]?.name,.5);
   if(w.length)h+='<div class="work"><h3>Areas to improve</h3>'+w.map(x=>'<div class="wk"><div class="wt"><b>'+esc(x.name)+'</b><span>'+esc(x.sec)+' · '+Math.round(x.pct*100)+'%</span></div><div class="wp">'+esc(tipText(x.tip))+'</div></div>').join('')+'</div>';}
  const pb=partButtons(which,parts);
  return h+(pb?'<div class="act">'+pb+'</div>':'')+'</div>';
@@ -337,19 +364,19 @@ function loadDiag(){
 }
 function diagStop(dx,isNow){
  const p=dx.parts||{},rl=p.rl||{},ws=p.ws||{},st=dx.status||'Not started',upnext='<span class="pill p-prog">Up next</span>';
- const cell=(n,b,cls)=>'<div class="sk'+(cls||'')+'"><div class="lab">'+n+'</div><div class="scoreline"><div class="b">'+esc(band(b))+'</div>'+comparison(n,b)+'</div></div>';
+ const rough='<div class="lab rough">'+EST.words.rough+'</div>';   // the short Diagnostic claims no more than this
  const wait=n=>'<div class="sk"><div class="lab">'+n+'</div><div class="wait">Being marked</div></div>';
  if(/^Done/.test(st)){
-  const all=st.slice(6),bs=Object.assign({},rl.bands,ws.bands);
-  let body='<div class="four"><div class="sk4">'+cell('Overall',all,' all')+['Reading','Listening','Writing','Speaking'].map(k=>cell(k,bs[k])).join('')+'</div>'+comparisonNote;
+  const all=overallOf(dx);
+  let body='<div class="four">'+rough+'<div class="sk4">'+fiveCells(dx,1)+'</div>'+comparisonNote;
   loadDiag();
   if(DXREP==='error')body+='<p class="err">Your report didn\'t open. Try again in a moment.</p>';
-  else if(DXREP&&DXREP!=='loading'&&DXTXT){body+=diagReport(DXREP,DXTXT);if(DXREP.rl)body+='<div class="act"><a class="ghost" href="test.html?v=41#diagnostic-rl-report">Review Reading and Listening answers</a></div>';}
-  return stage(1,'done','Diagnostic','<b>Done · '+esc(all)+'</b> · '+esc(day(ws.at||rl.at)),'<div class="bd">'+esc(all)+'</div>',body+'</div>');
+  else if(DXREP&&DXREP!=='loading'&&DXTXT){body+=diagReport(DXREP,DXTXT);if(DXREP.rl)body+='<div class="act"><a class="ghost" href="test.html?v=42#diagnostic-rl-report">Review Reading and Listening answers</a></div>';}
+  return stage(1,'done','Diagnostic','<b>'+doneWords(all,true)+'</b> · '+esc(day(ws.at||rl.at)),doneBadge(all),body+'</div>');
  }
  if(st==='Being marked'){
   return stage(1,isNow?'now':'','Diagnostic','<b>Being marked</b> · Reading and Listening done','',
-   '<div class="four"><div class="sk4 dx4">'+cell('Reading',(rl.bands||{}).Reading)+cell('Listening',(rl.bands||{}).Listening)+wait('Writing')+wait('Speaking')+'</div>'+comparisonNote
+   '<div class="four">'+rough+'<div class="sk4 dx4">'+['Reading','Listening'].map(k=>skCell(k,(rl.bands||{})[k],1,'',!!rl.band)).join('')+wait('Writing')+wait('Speaking')+'</div>'+comparisonNote
    +'<p class="dx-when">'+reviewTiming(ws)+'</p></div>');
  }
  const go=st==='In progress'?'Continue the diagnostic':'Start the diagnostic';
@@ -375,7 +402,7 @@ function diagReport(rep,T){
  const of=(a,b)=>'<span>'+a+' of '+b+'</span>';
  const results=lost.filter(x=>x[3]>0).sort((a,b)=>b[2]/b[3]-a[2]/a[3]);
  const best=results[0], weak=rows[0];
- let h=fourSummary({...rep.rl?.sum?.bands,...w.bands},null)+'<div class="lost"><h3>Task feedback</h3>'
+ let h=fourSummary({...rep.rl?.sum?.bands,...w.bands},null,1)+'<div class="lost"><h3>Task feedback</h3>'
  +'<p><b>Your strengths</b> '+(best&&best[2]>0?'Your strongest task was '+esc(best[0])+'.':'You completed the diagnostic.')+'</p>'
  +'<p><b>Areas to improve</b> '+(weak?esc(weak[0])+'.':'Keep your skills consistent across tasks.')+'</p>'
  +'<p><b>Recommended practice</b> '+(weak&&['Writing','Speaking'].includes(weak[1])?'Compare your response with the sample response, then try the task again.':'Try the practice test in Learn as you go mode and check why each answer works.')+'</p></div>';
@@ -416,7 +443,7 @@ function render(){
  const upnext='<span class="pill p-prog">Up next</span>';
  if(pr.status==='Being marked')h+=markingStage(2,'Practice test 1','p',pr);
  else if(pDone){
-  h+=stage(2,'done','Practice test 1','<b>'+esc(pr.status)+'</b> · '+esc(day(lastAt(pr.parts))),'<div class="bd">'+esc(pr.status.slice(6))+'</div>',(openRep.p?'':'<div class="act"><button class="ghost" type="button" data-rep="p">See your report</button></div>')+report('p',pr));
+  h+=stage(2,'done','Practice test 1','<b>'+doneWords(overallOf(pr))+'</b> · '+esc(day(lastAt(pr.parts))),doneBadge(overallOf(pr)),(openRep.p?'':'<div class="act"><button class="ghost" type="button" data-rep="p">See your report</button></div>')+report('p',pr));
  }else{
   const rl=pr.parts.rl&&pr.parts.rl.band,ws=pr.parts.ws&&pr.parts.ws.band;
   const note=rl&&!ws?' · Reading and Listening done. Writing next.':(ws&&!rl?' · Writing and Speaking done. Reading next.':'');
@@ -429,7 +456,7 @@ function render(){
   h+=stage(3,'','Full mock test 2','<b>Locked</b>','',buy);
  }else if(mo.status==='Being marked'){h+=markingStage(3,'Full mock test 2','m',mo);
  }else if(mDone){
-  h+=stage(3,'done','Full mock test 2','<b>'+esc(mo.status)+'</b> · '+esc(day(lastAt(mo.parts))),'<div class="bd">'+esc(mo.status.slice(6))+'</div>',(openRep.m?'':'<div class="act"><button class="ghost" type="button" data-rep="m">See your report</button></div>')+report('m',mo));
+  h+=stage(3,'done','Full mock test 2','<b>'+doneWords(overallOf(mo))+'</b> · '+esc(day(lastAt(mo.parts))),doneBadge(overallOf(mo)),(openRep.m?'':'<div class="act"><button class="ghost" type="button" data-rep="m">See your report</button></div>')+report('m',mo));
  }else{
   const rl=mo.parts.rl&&mo.parts.rl.band,ws=mo.parts.ws&&mo.parts.ws.band;
   const note=rl&&!ws?' · Reading and Listening done. Writing next.':(ws&&!rl?' · Writing and Speaking done. Reading next.':'');
@@ -444,7 +471,7 @@ function render(){
   if(locked){h+=stage(num,'',title,status,'',buy);continue}
   if(done){
    const show=openRep[id]?'':btn('ghost',id,'See your report').replace('data-go','data-rep');
-   h+=stage(num,'done',title,status+' · '+esc(day(lastAt(t.parts))),'<div class="bd">'+esc(t.status.slice(6))+'</div>',show+report(id,t));
+   h+=stage(num,'done',title,'<b>'+doneWords(overallOf(t))+'</b> · '+esc(day(lastAt(t.parts))),doneBadge(overallOf(t)),show+report(id,t));
   }else{
    const next=t.parts.rl&&t.parts.rl.band;
    const note=next?'Reading and Listening done. Writing and Speaking next.':(id==='t3'||id==='t5'||id==='t7'||id==='t9'||id==='t11'||id==='t13'||id==='t15'||id==='t17'||id==='t19'||id==='t21'||id==='t23'||id==='t25'||id==='t27'||id==='t29')?'Choose Learn as you go or Timed.':'Timed, in one sitting, without help.';
@@ -491,7 +518,7 @@ function wire(){
  const tgF=$('tgF');
  if(tgF)tgF.addEventListener('submit',e=>{e.preventDefault();busy(tgF,true);
   call('exams_me_save',{target:$('tgB').value,testday:$('tgD').value}).then(r=>{ME=r;editTarget=false;render()}).catch(err=>{busy(tgF,false);$('tgE').textContent=err.message||"That wasn't saved. Try again in a moment."})});
- document.querySelectorAll('[data-go]').forEach(b=>b.addEventListener('click',()=>{location.href='test.html?v=41#'+b.dataset.go}));
+ document.querySelectorAll('[data-go]').forEach(b=>b.addEventListener('click',()=>{location.href='test.html?v=42#'+b.dataset.go}));
  document.querySelectorAll('[data-rep]').forEach(b=>b.addEventListener('click',()=>openReport(b.dataset.rep)));
  document.querySelectorAll('[data-tg]').forEach(a=>a.addEventListener('click',e=>{e.preventDefault();editTarget=true;render()}));
 }

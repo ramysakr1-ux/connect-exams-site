@@ -345,9 +345,10 @@
 
 function cxSectionCompare(label, band){
   const section = /^(Reading|Listening|Writing|Speaking)/.exec(label), x = section && window.cxScoreComparison(section[1], band);
-  return x ? 'ETS comparison: ' + x.value + ' / 30' : '';
+  return x ? 'Estimate: ' + x.value + ' / 30' : '';
 }
 </script>
+<script src="score-estimate.js?v=1"></script>
 <style>
   /* the diagnostic (14 Dec 2026) */
   .taskstrip.four4 div .t{font-weight:600}
@@ -520,16 +521,16 @@ const DATA = {"meta":{"test":"Diagnostic","title":"Reading & Listening"},"sectio
      cwHint shows a reminder when a gap holds the letters that are already printed. Backspace goes
      back only inside the gap.
 
-   BANDS (source D, ets.org score-scale-update, Jan 2026): ETS links the old 0-30 section scores
-     to the 1-6 scale. % right over router + second module x 30 = an equivalent 0-30 score, read off
-     ETS's table below (BAND_TABLE). A test taker sent to the lower module is capped at band 4,
-     because that module does not carry items above B2; a test taker sent to the upper module
-     gets at least band 4 (UPPER_FLOOR = LOWER_CAP), so the band never drops across the cut
-     (18/30 + 0/20 upper is not below 17/30 + 20/20 lower). Within each path the band rises with
-     the number right. CEFR: 6 C2, 5-5.5 C1, 4-4.5 B2, 3-3.5 B1, 2-2.5 A2, 1-1.5 A1.
+   BANDS (source D, ets.org score-scale-update, Jan 2026): the rule is in score-estimate.js (cxEst), shared with
+     every other test and with the student's page. % right over router + second module x 30 = an equivalent
+     0-30 score, read off ETS's table. No band below the chance line (a score blind guessing reaches 1 time
+     in 10 or more). After the lower module the estimate stops at band 4.5; after the upper module it stays
+     at band 4 or above only when Module 2 itself was answered at or above its own chance line.
+     CEFR: 6 C2, 5-5.5 C1, 4-4.5 B2, 3-3.5 B1, 2-2.5 A2, 1-1.5 A1.
+     Every figure is shown as an estimate and as a range: one band either side in this short test.
      The overall figure is the average of the sections in this file, rounded to the nearest
      half band, labelled e.g. "Reading & Listening average", with a note that a full TOEFL overall
-     averages all four sections (source D). Always shown as an estimate.
+     averages all four sections (source D). There is none when a section has no estimate.
 
    PICS (one object, keyed by name, all inline SVG in the tests' palette):
      man, woman, lecturer_m, lecturer_f, announcer_m, announcer_f, conversation_<sexes> is drawn
@@ -548,22 +549,7 @@ const byId = (t, id) => { const x = BANK[t].find(o => o.id === id); if(!x) conso
 const params = new URLSearchParams(location.search);
 const SPEED = Math.min(16, Math.max(1, +params.get('speed') || 1));   // checking aid only
 
-/* ---------------- bands (ETS score-scale update, Reading and Listening 0-30 rows) ---------------- */
-const BAND_TABLE = {
-  reading:   [[6,29],[5.5,27],[5,24],[4.5,22],[4,18],[3.5,12],[3,6],[2.5,4],[2,3],[1.5,2],[1,0]],
-  listening: [[6,28],[5.5,26],[5,22],[4.5,20],[4,17],[3.5,13],[3,9],[2.5,6],[2,4],[1.5,2],[1,0]]
-};
-const LOWER_CAP = 4;            // the lower module carries nothing above B2
-const UPPER_FLOOR = LOWER_CAP;  // reaching the upper module is itself B2 evidence: an upper taker never gets
-                                // less than the best a lower taker can get, so the band never falls across the cut
-function bandFor(key, right, total, stage){
-  const eq = Math.round(30 * (total ? right / total : 0));
-  const row = (BAND_TABLE[key] || BAND_TABLE.reading).find(r => eq >= r[1]);
-  let b = row ? row[0] : 1;
-  if(stage === 'lower') b = Math.min(b, LOWER_CAP);
-  if(stage === 'upper') b = Math.max(b, UPPER_FLOOR);
-  return {band:b, eq};
-}
+/* ---------------- bands: the rule is cxEst in score-estimate.js ---------------- */
 const cefr = b => b >= 6 ? 'C2' : b >= 5 ? 'C1' : b >= 4 ? 'B2' : b >= 3 ? 'B1' : b >= 2 ? 'A2' : 'A1';
 const fmtBand = b => (b % 1 ? b.toFixed(1) : String(b));
 
@@ -1395,17 +1381,14 @@ function finish(timedOut){
   const per = SEC.map(sec => {
     const rows = collect(sec), right = rows.filter(x => x.ok).length;
     const r = ROUTE[sec.key] || {stage:'upper'};
-    const b = bandFor(sec.key, right, rows.length, r.stage);
+    const b = cxEst.forRows(sec, rows, r.stage, CX_VIEW);
     return {sec, rows, right, total: rows.length, band: b.band, eq: b.eq, route: r};
   });
-  const overall = Math.round(per.reduce((a, p) => a + p.band, 0) / per.length * 2) / 2;
-  if(!CX_VIEW) try { if(parent !== window){ parent.postMessage({cx: 'record', part: 'rl', rec: cxRecord(per, timedOut)}, '*'); parent.postMessage({cx: 'result', part: 'rl', band: overall, bands: Object.fromEntries(per.map(p => [p.sec.name, p.band]))}, '*'); } } catch(e) {}   // Connect exams: tell the student's page
+  const overall = cxEst.average(per.map(p => p.band));   // none when a section has no estimate
+  if(!CX_VIEW) try { if(parent !== window){ parent.postMessage({cx: 'record', part: 'rl', rec: cxRecord(per, timedOut)}, '*'); parent.postMessage({cx: 'result', part: 'rl', band: cxEst.partBand(per.map(p => p.band)), bands: Object.fromEntries(per.map(p => [p.sec.name, p.band]))}, '*'); } } catch(e) {}   // Connect exams: tell the student's page
   if(CX_DIAG && !CX_VIEW){ cxDiagDone(); return; }   // the diagnostic: no results and no key here
-  $('scoreHero').innerHTML = per.map(p => '<div class="score"><div class="lab">' + esc(p.sec.name) + '</div><div class="big">' + fmtBand(p.band)
-      + '</div><div class="pct">' + cxSectionCompare(p.sec.name, p.band) + '</div><div class="pct">' + p.right + ' of ' + p.total + ' right</div></div>').join('')
-    + '<div class="score overall"><div class="lab">' + esc(per.map(p => p.sec.name).join(' & ')) + ' average</div><div class="big">' + fmtBand(overall) + '</div>'
-    + '<div class="pct">Estimate, to the nearest half band. A full TOEFL overall score averages all four sections' + (per.length < 4 ? '; this test has ' + (['one','two','three'][per.length - 1]) + '.' : '.') + '</div></div>';
-  $('estNote').innerHTML = 'Bands run from 1 to 6 in half steps, as on the TOEFL iBT since January 2026. These are <b>estimates</b> from one practice test. We turn your share of right answers into a score out of 30 (our own step) and read the band from the table ETS published to link its old 0–30 scores to the new bands. Module 2 counts too: the easier module tops out at band 4, and the harder module starts there. The real test may differ.';
+  $('scoreHero').innerHTML = cxEst.hero(per, overall, 1);   // one band either side: this test is short
+  $('estNote').innerHTML = cxEst.note(1);
 
   // the encouraging summary
   const types = [];
