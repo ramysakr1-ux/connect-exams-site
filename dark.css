@@ -23,6 +23,8 @@ html[data-theme="dark"][data-page="home"] body{background:#0f161e;color:#f3efe6}
 html[data-theme="dark"][data-page="home"] .brand .lock{box-shadow:0 0 0 1px #33404e}
 html[data-theme="dark"][data-page="home"] .menu div{background:#1a2430;box-shadow:0 6px 28px #0009,0 0 0 1px #33404e}
 html[data-theme="dark"][data-page="home"] :is(button,.gold,.solid){background:#2a3848;color:#fff}
+html[data-theme="dark"][data-page="home"] .cx-theme button{background:transparent;color:#f3efe6}
+html[data-theme="dark"][data-page="home"] .cx-theme button[aria-pressed="true"]{background:#f3efe6;color:#1b2530}
 html[data-theme="dark"][data-page="home"] .solid{background:transparent;color:#f3efe6;border-color:#8793a0}
 html[data-theme="dark"][data-page="home"] .gold{background:#efbd60;color:#1b2530}
 html[data-theme="dark"][data-page="home"] .hero{background:linear-gradient(105deg,#131c26,#18232f)}

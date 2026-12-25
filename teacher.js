@@ -149,7 +149,7 @@ async function onePage(t,id,part,tick){
 /* the test's page follows light and dark, as in test.html */
 function dress(){const f=document.querySelector('iframe.rep'),d=f&&f.contentDocument;if(!d)return;const r=d.documentElement;
  r.setAttribute('data-page','exam');r.setAttribute('data-theme',window.cxThemeDark&&cxThemeDark()?'dark':'light');
- if(!d.getElementById('cx-dark')){const l=d.createElement('link');l.id='cx-dark';l.rel='stylesheet';l.href=location.origin+'/dark.css?v=2';d.head.appendChild(l)}}
+ if(!d.getElementById('cx-dark')){const l=d.createElement('link');l.id='cx-dark';l.rel='stylesheet';l.href=location.origin+'/dark.css?v=3';d.head.appendChild(l)}}
 document.addEventListener('cx-theme',dress);
 
 /* ---- drawing and doing ---- */

@@ -38,7 +38,7 @@ iframe.in{opacity:1}
 .keep button{margin-top:10px;background:var(--terra);color:#fff;border:0;border-radius:999px;padding:10px 20px;font:inherit;font-weight:600;cursor:pointer}
 @media (prefers-reduced-motion:reduce){.load .tile{animation:none}iframe,.load{transition:none}}
 </style>
-<link rel="stylesheet" href="/dark.css?v=2"></head><body>
+<link rel="stylesheet" href="/dark.css?v=3"></head><body>
 <div class="bar"><div class="in"><a class="lock" href="./" aria-label="Connect exams, home page"><svg viewBox="0 0 120 120" fill="none" aria-hidden="true"><path d="M56.1 42.2 A 24 24 0 1 0 56.1 77.8" stroke="#c79a4b" stroke-width="12" stroke-linecap="round"/><path d="M96.1 42.2 A 24 24 0 1 0 96.1 77.8" stroke="#f3efe6" stroke-width="12" stroke-linecap="round"/></svg><span class="w">Connect</span><span class="r"></span><span class="n">EXAMS</span></a><a class="back" href="me">Your page</a></div></div>
 <p class="state" id="state" hidden></p>
 <div class="load" id="load" role="status"><span class="tile"><svg viewBox="0 0 120 120" fill="none" aria-hidden="true"><path d="M56.1 42.2 A 24 24 0 1 0 56.1 77.8" stroke="#c79a4b" stroke-width="12" stroke-linecap="round"/><path d="M96.1 42.2 A 24 24 0 1 0 96.1 77.8" stroke="#f3efe6" stroke-width="12" stroke-linecap="round"/></svg></span><p id="loadT">Opening your test…</p></div>
@@ -89,7 +89,7 @@ const KIND=PRACTICE?'practice test':'full mock test';
    says which is on. A test that cannot be reached stays light. */
 function cxDress(){try{const d=frame&&frame.contentDocument;if(!d||!d.documentElement)return;const r=d.documentElement;
  r.setAttribute('data-page','exam');r.setAttribute('data-theme',window.cxThemeDark&&cxThemeDark()?'dark':'light');
- if(!d.getElementById('cx-dark')){const l=d.createElement('link');l.id='cx-dark';l.rel='stylesheet';l.href=location.origin+'/dark.css?v=2';(d.head||r).appendChild(l)}}catch(e){}}
+ if(!d.getElementById('cx-dark')){const l=d.createElement('link');l.id='cx-dark';l.rel='stylesheet';l.href=location.origin+'/dark.css?v=3';(d.head||r).appendChild(l)}}catch(e){}}
 document.addEventListener('cx-theme',cxDress);
 function mount(src){
  frame=document.createElement('iframe');frame.title=(TEST==='mock'||TEST==='t4'||TEST==='t6'||TEST==='t8'||TEST==='t10'||TEST==='t12'||TEST==='t14'||TEST==='t16'||TEST==='t18'||TEST==='t20'||TEST==='t22'||TEST==='t24'||TEST==='t26'||TEST==='t28'||TEST==='t30')?'Full mock test':TEST==='diagnostic'?'Diagnostic':'Practice test';

@@ -74,6 +74,7 @@ a{color:inherit;text-decoration:none}
 .code{margin-top:4px}
 .buy{margin-top:12px;display:flex;align-items:center;gap:12px;flex-wrap:wrap}.buy .soon{font-size:13px;color:var(--muted)}.buy .dark:disabled{opacity:.45;cursor:default}
 .havecode{margin:18px 0 0 52px;font-size:14px}.havecode>a{color:var(--muted)}
+.havecode.first{margin:14px 0 0;font-size:16px;font-weight:600}.havecode.first>a{display:inline-block;padding:6px 0;color:var(--ink);text-decoration:underline;text-underline-offset:4px}
 @media(max-width:560px){.havecode{margin-left:0}}
 .code label{display:block;font-size:15px;font-weight:600;margin-bottom:8px}
 .code form{display:flex;gap:8px;flex-wrap:wrap}
@@ -229,7 +230,7 @@ main :is(.mine,.notes li,.ask,.said li,.cx-coach p,.work p){text-wrap:pretty}
 main :is(.cx-coach,.work) p>b:first-child:has(+br){display:block}
 main :is(.cx-coach,.work) p>b:first-child+br{display:none}
 </style>
-<link rel="stylesheet" href="/dark.css?v=2"></head><body>
+<link rel="stylesheet" href="/dark.css?v=3"></head><body>
 <div class="bar"><div class="in"><a class="lock" href="./" aria-label="Connect exams, home page"><svg viewBox="0 0 120 120" fill="none" aria-hidden="true"><path d="M56.1 42.2 A 24 24 0 1 0 56.1 77.8" stroke="#c79a4b" stroke-width="12" stroke-linecap="round"/><path d="M96.1 42.2 A 24 24 0 1 0 96.1 77.8" stroke="#f3efe6" stroke-width="12" stroke-linecap="round"/></svg><span class="w">Connect</span><span class="r"></span><span class="n">EXAMS</span></a><span class="cx-install" id="cx-install" hidden></span><span class="who" id="who" hidden><span id="whoN"></span><span class="av" id="whoA"></span></span></div></div>
 <main class="in" id="main"><p class="state" id="state">Opening your page…</p></main>
 <footer class="in"><div class="foot"><span>Connect exams · TOEFL, IELTS and PTE preparation</span><a class="mail" href="mailto:exams@celtaconnect.com">exams@celtaconnect.com</a></div></footer>
@@ -529,15 +530,17 @@ function render(){
  const pDone=/^Done/.test(pr.status),mDone=/^Done/.test(mo.status),mOpen=mo.status!=='Locked';
  const dx=m.diagnostic||{status:'Not started',parts:{}},dDone=/^Done/.test(dx.status),pOpen=pr.status!=='Locked';
  const now=first?'class':!dDone?'d':(pOpen&&!pDone)?'p':(mOpen&&!mDone?'m':m.t3&&m.t3.status!=='Locked'&&!/^Done/.test(m.t3.status)?'t3':m.t4&&m.t4.status!=='Locked'&&!/^Done/.test(m.t4.status)?'t4':['t5','t6','t7','t8','t9','t10','t11','t12','t13','t14','t15','t16','t17','t18','t19','t20','t21','t22','t23','t24','t25','t26','t27','t28','t29','t30'].find(id=>m[id]&&m[id].status!=='Locked'&&!/^Done/.test(m[id].status))||'');
- /* one code box, on the first locked test (Ramy, 15 Dec 2026: a code opens only the tests it names, so any test may be the locked one) */
- const firstLocked=[['p',pr],['m',mo],['t3',m.t3],['t4',m.t4],['t5',m.t5],['t6',m.t6],['t7',m.t7],['t8',m.t8],['t9',m.t9],['t10',m.t10],['t11',m.t11],['t12',m.t12],['t13',m.t13],['t14',m.t14],['t15',m.t15],['t16',m.t16],['t17',m.t17],['t18',m.t18],['t19',m.t19],['t20',m.t20],['t21',m.t21],['t22',m.t22],['t23',m.t23],['t24',m.t24],['t25',m.t25],['t26',m.t26],['t27',m.t27],['t28',m.t28],['t29',m.t29],['t30',m.t30]].find(x=>x[1]&&x[1].status==='Locked');
- const boxAt=firstLocked?firstLocked[0]:'';
+ /* one code link, always there: a teacher code and a class code are typed here too, so it does not wait for a locked test (25 Dec 2026).
+    At the top while every test is locked and there is no class, because a new teacher or class student needs it first; under the path for the rest. */
+ const codeFirst=!m.class&&m.role!=='teacher'&&!Object.keys(m).some(id=>/^(practice|mock|t\d+)$/.test(id)&&m[id]&&m[id].status!=='Locked');
  const codeBox='<div class="code"><label for="cd">Have a code? Type it here.</label><form id="codeF"><input class="field" id="cd" placeholder="Your code" autocomplete="off" maxlength="40"><button class="dark" type="submit">Unlock</button></form><p class="err" id="codeE"></p></div>';
+ const codeLink=cls=>'<div class="havecode'+cls+'"><a href="#" id="codeL">Have a code?</a><div id="codeW" hidden>'+codeBox+'</div></div>';
  /* PAYING OPENS THE TEST, NO CODE (Ramy, 15 Dec 2026): each locked test has its own Buy button; a code (a gift, a school) is a small link under the path */
  const buy=BUY;
  const btn=(cls,act,txt,more)=>'<div class="act"><button class="'+cls+'" type="button" data-go="'+act+'">'+txt+'</button>'+(more||'')+'</div>';
  let h='<div class="hi"><div class="lab">Your TOEFL page</div><h1>'+(name?'Hello, <em>'+esc(name)+'.</em>':'Welcome.')+'</h1>'+(m.role==='teacher'?'<p class="cls"><a href="teacher.html" style="text-decoration:underline;text-underline-offset:4px">Back to your class</a></p>':'')+(m.class?'<p class="cls">'+esc(m.class.name)+(m.class.teacher?', with '+esc(m.class.teacher):'')+'</p>':'')+'</div>';
  if(!name)h+='<div class="name"><label for="fn">What is your first name?</label><form id="nameF"><input class="field" id="fn" autocomplete="given-name" placeholder="First name" maxlength="40"><button class="dark" type="submit">Save</button></form><p class="err" id="nameE"></p></div>';
+ if(codeFirst)h+=codeLink(' first');
  if(m.class)h+='<div class="sec"><h2>From your teacher</h2></div>'+(mine.length?'<div class="c">'+mine.map(id=>classTest(id,id===first)).join('')+'</div>':'<p class="s">Your teacher hasn’t given you a test yet.</p>');
  SEQ=0;h+='<div class="sec"><h2>Your path</h2></div><div class="c">';
  h+=diagStop(m.diagnostic,now==='d');
@@ -597,7 +600,7 @@ function render(){
   tg+='<div class="t">Your target</div><div class="s">Your band on test day. <a href="#" data-tg="1">Add your target</a></div>';
  }
  h+=tg+'</div></div></div>';
- if(boxAt)h+='<div class="havecode"><a href="#" id="codeL">Have a code?</a><div id="codeW" hidden>'+codeBox+'</div></div>';
+ if(!codeFirst)h+=codeLink('');
  if(m.chooser){
   const ns=m.chooser.split('+').map(t=>NAMES[t]||t);
   h+='<div class="ch"><div><div class="lab">Your test finder result</div><div class="r">'+esc(ns.join(' or '))+' suits you.</div><div class="d">'+esc(day(m.chooserOn))+'</div></div><a href="chooser.html">Use the test finder again</a></div>';
