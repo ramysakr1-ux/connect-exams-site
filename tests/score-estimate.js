@@ -22,8 +22,8 @@
    - AN AVERAGE WITH A SECTION BELOW THE LINE counts that section at LOW and is shown as "x or lower".
    - THE WORDS (Ramy, 25 Dec 2026, later the same day): no card, list line or badge says "estimate", and there is no
      warning sentence. A figure converted to the earlier 0-30 or 0-120 scale says "about" (the
-     band's row of ETS's comparison). How the band is
-     worked out is told once, in the note under the results. The Diagnostic prints no old-scale line at all: a
+     band's row of ETS's comparison). The note
+     under the results says only what ETS tells its own test takers about the scale (Ramy, 25 Dec 2026: "a note similar to the ETS one"). The Diagnostic prints no old-scale line at all: a
      starting band is all it claims. */
 (function (global) {
   const TABLE = {
@@ -71,10 +71,6 @@
     const kept = view && view.sum && view.sum.bands;
     if (kept && Object.prototype.hasOwnProperty.call(kept, sec.name)) out.band = has(kept[sec.name]) ? Number(kept[sec.name]) : null;
     return out;
-  }
-  /* true when a reopened report shows a band the rule would not give today (it was saved under the earlier rule) */
-  function earlier(per) {
-    return !!per && per.some(p => { if (!p.rows || !p.sec) return false; const now = fresh(p.sec, p.rows, (p.route && p.route.stage) || 'upper').band; return (has(now) ? Number(now) : null) !== (has(p.band) ? Number(p.band) : null); });
   }
   /* "4.0", or "No band" */
   const text = band => has(band) ? one(band) : NONE;
@@ -126,8 +122,7 @@
     overallNone: 'An overall band needs a band in every section.',
     overallLow: 'A section had too few right answers to place exactly, so this is the highest the average could be.',
     starting: 'Your starting band',
-    old: 'The figures out of 30 and 120 use the comparison ETS published with its earlier score scale.',
-    earlier: 'This report keeps the bands it was first given, under our earlier rule. The rule we use now is this. '
+    old: 'The figures out of 30 and 120 use the comparison ETS published with its earlier score scale.'
   };
   const esc = v => String(v == null ? '' : v).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   /* the cards at the top of a Reading and Listening result screen. per: [{sec:{name}, band, right, total}].
@@ -142,15 +137,7 @@
       + '<div class="score overall"' + (all.low ? ' style="flex-basis:260px"' : '') + '><div class="lab">' + esc(per.map(p => p.sec.name).join(' & ')) + ' average</div><div class="big">' + (all.low ? words(lowText(all.band)) : html(all.band, half)) + '</div>'
       + '<div class="pct">' + (all.low ? WORDS.overallLow : 'A full TOEFL overall score averages all four sections' + (per.length < 4 ? '; this test has ' + many + '.' : '.')) + '</div></div>';
   }
-  /* the note under the results: how the band is worked out. half is 1 on the short Diagnostic. per (the same list as
-     hero's) lets a report saved under the earlier rule say so. */
-  function note(half, per) {
-    return (earlier(per) ? WORDS.earlier : '')
-      + 'Bands run from 1 to 6 in half steps, as on the TOEFL iBT since January 2026. '
-      + 'We count your right answers, turn your share into a score out of 30 (our own step) and read the band from the table ETS published to link its old 0\u201330 scores to the new bands. '
-      + (half >= 1 ? 'This short test gives a starting band. ' : '')
-      + 'Module 2 counts too: after the easier module the band stops at 4.5, and after the harder module it stays at band 4 or above when you answer that module better than guessing would. '
-      + 'A score that guessing alone could reach is too low to place exactly, so it reads \u201c' + lowText() + '\u201d.';
-  }
-  global.cxEst = { line, section, forRows, earlier, text, lowText, html, endCell, average, overall, partBand, oldScale, oldLine, hero, note, has, words: WORDS, table: TABLE, low: LOW };
+  /* the note under the results, like the one ETS gives its test takers. half: 1 for the Diagnostic, which prints no figure out of 30 */
+  const note = half => 'Each of the four sections gets a band from 1 to 6, in half steps. Your overall band is the average of the four, rounded to the nearest half band.' + (half >= 1 ? '' : ' The figure out of 30 compares your band with the earlier TOEFL scale.');
+  global.cxEst = { line, section, forRows, text, lowText, html, endCell, average, overall, partBand, oldScale, oldLine, hero, note, has, words: WORDS, table: TABLE, low: LOW };
 })(typeof window === 'undefined' ? globalThis : window);

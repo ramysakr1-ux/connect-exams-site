@@ -1388,7 +1388,7 @@ function finish(timedOut){
   if(!CX_VIEW) try { if(parent !== window){ parent.postMessage({cx: 'record', part: 'rl', rec: cxRecord(per, timedOut)}, '*'); parent.postMessage({cx: 'result', part: 'rl', band: cxEst.partBand(per.map(p => p.band)), bands: Object.fromEntries(per.map(p => [p.sec.name, p.band]))}, '*'); } } catch(e) {}   // Connect exams: tell the student's page
   if(CX_DIAG && !CX_VIEW){ cxDiagDone(); return; }   // the diagnostic: no results and no key here
   $('scoreHero').innerHTML = cxEst.hero(per, overall, 1);   // 1: the short Diagnostic, no old-scale line
-  $('estNote').innerHTML = cxEst.note(1, per);
+  $('estNote').innerHTML = cxEst.note(1);
 
   // the encouraging summary
   const types = [];

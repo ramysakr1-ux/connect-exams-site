@@ -206,7 +206,7 @@ function scoreFix(html,part,est){
   ["const b = bandFor(sec.key, right, rows.length, r.stage);","const b = cxEst.forRows(sec, rows, r.stage, CX_VIEW);"],
   ["const overall = Math.round(per.reduce((a, p) => a + p.band, 0) / per.length * 2) / 2;","const overall = cxEst.average(per.map(p => p.band));"],
   ["band: overall, bands:","band: cxEst.partBand(per.map(p => p.band)), bands:"],
-  [/\$\('scoreHero'\)\.innerHTML = per\.map\([\s\S]*?The real test may differ\.';/g,"$('scoreHero').innerHTML = cxEst.hero(per, overall, 0.5); $('estNote').innerHTML = cxEst.note(0.5, per);"],
+  [/\$\('scoreHero'\)\.innerHTML = per\.map\([\s\S]*?The real test may differ\.';/g,"$('scoreHero').innerHTML = cxEst.hero(per, overall, 0.5); $('estNote').innerHTML = cxEst.note(0.5);"],
   ["'ETS comparison: '","'About '"],
   ["<head>","<head><script>"+est+"<\/script>"]
  ]:part==='ws'?[
