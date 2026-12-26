@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://exams.celtaconnect.com/sitemap.xml
