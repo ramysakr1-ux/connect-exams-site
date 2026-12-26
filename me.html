@@ -237,6 +237,7 @@ main :is(.cx-coach,.work) p>b:first-child+br{display:none}
 <script src="tests/score-comparison.js"></script>
 <script src="/pieces.js?v=1"></script>
 <script src="tests/score-estimate.js?v=1"></script>
+<script src="tests/coach.js?v=1"></script>
 <script>
 /* THE DIAGNOSTIC (Ramy, 14 Dec 2026: "build it"): stop 1, free. Reading and Listening are scored at once; Writing and
    Speaking are marked by Connect and are usually ready in about 75 minutes, with a 24-hour review target ("Being marked" until then). Its report: the four bands
@@ -351,20 +352,10 @@ const tipText=t=>{t=String(t||'').replace(/^[^:]{2,40}:\s+/,'');return t.charAt(
 function partButtons(which,parts,cls){
  const t=which==='p'?'practice':which==='m'?'mock':which;
  if(ME[t]&&ME[t].held)return '';
- return ['rl','ws'].filter(k=>parts[k]&&parts[k].band&&parts[k].report).map(k=>'<a class="'+(cls||'ghost')+'" href="test.html?v=43#'+t+'-'+k+'-report">'+PARTS[k]+' report</a>').join('');
+ return ['rl','ws'].filter(k=>parts[k]&&parts[k].band&&parts[k].report).map(k=>'<a class="'+(cls||'ghost')+'" href="test.html?v=44#'+t+'-'+k+'-report">'+PARTS[k]+' report</a>').join('');
 }
-function showFix(mark,source,target){
- const f=mark?.fix, text=String(source||'').replace(/\s+/g,' ').trim();
- if(!text)return '';
- const exact=f?.excerpt && text.includes(f.excerpt);
- const attempt=target || f?.revision;
- if(!attempt)return '';
- const normalized=t=>t.toLowerCase().replace(/[^a-z0-9]/g,'');
- const same=target && normalized(target)===normalized(text);
- return '<div class="cx-coach">'+(exact&&!target?'<p><b>From your response</b><br>“'+esc(f.excerpt)+'”</p>':'')
- +'<p><b>'+(same?'You matched the sentence':target?'Try repeating this':'One way to say it')+'</b><br>'+esc(attempt)+'</p>'
- +'<p><b>Try next time</b><br>'+esc(f?.strategy||'Listen for the whole phrase. Repeat it once, keeping the short words in place.')+'</p></div>';
-}
+/* the feedback under one answer is drawn in tests/coach.js, the same for this page and for a test's report */
+const showFix=(mark,source,target,written)=>window.cxCoach?cxCoach(mark,source,target,esc,written):'';
 
 /* The sentence under the cells. It names a highest skill and a skill to focus on only when the gap between them is
    wider than half a band on a full test, or one band on the Diagnostic; closer than that, the figures
@@ -429,7 +420,7 @@ function pieceTest(id,isNow,num,title,practice){
  const row=k=>{const x=sk[k],bands=x.bands||{},score=x.score||{},got=(k==='ws'?['Writing','Speaking']:[cxPieces.names[k]]).filter(n=>has(bands[n])||x.low);   /* low: finished, below the chance line */
   const how=got.length?got.map(n=>'<span>'+'<i>'+(k==='ws'?n+'&nbsp; ':'')+(has(bands[n])?'<b>'+esc(EST.text(bands[n]))+'</b>':'<b class="lo">'+esc(EST.lowText())+'</b>')+(score[n]?' '+score[n].right+' of '+score[n].total+' right':'')+'</i> '+(has(bands[n])?'<span class="comparison">'+esc(EST.oldLine(n,bands[n],.5))+'</span>':'')+'</span>').join(''):esc(x.state||'Not started');
   const label=' aria-label="',go=todo.includes(k)?!practice?'':'<button class="'+(isNow&&k===todo[0]?'btn':'dark')+'" type="button" data-go="'+id+'-'+k+'"'+label+(x.state==='In progress'?'Continue ':'Start ')+cxPieces.names[k]+', '+title+'">'+(x.state==='In progress'?'Continue':'Start')+'</button>'
-   :open.includes(k)?'<a class="ghost" href="test.html?v=43#'+id+'-'+k+'-report"'+label+'See your '+cxPieces.names[k]+' answers, '+title+'">See your answers</a>':'';
+   :open.includes(k)?'<a class="ghost" href="test.html?v=44#'+id+'-'+k+'-report"'+label+'See your '+cxPieces.names[k]+' answers, '+title+'">See your answers</a>':'';
   return gone&&!fin.includes(k)?'':'<li><span class="pn">'+cxPieces.names[k]+'</span><span class="ps">'+how+'</span>'+go+'</li>'};
  const TEACHER='You will go over them together.';
  const line=!kept.length?'':!inClass?(open.length?'The '+names(kept)+' answers are not open.':'The answers to this test are not open.'):open.length?'Your '+names(open)+' answers are open. Your teacher has your '+names(kept)+' answers. '+TEACHER:'Your teacher has your answers. '+TEACHER;
@@ -481,7 +472,7 @@ function diagStop(dx,isNow){
   let body='<div class="four">'+rough+'<div class="sk4">'+fiveCells(dx,1)+'</div>';
   loadDiag();
   if(DXREP==='error')body+='<p class="err">Your report didn\'t open. Try again in a moment.</p>';
-  else if(DXREP&&DXREP!=='loading'&&DXTXT){body+=diagReport(DXREP,DXTXT);if(DXREP.rl)body+='<div class="act"><a class="ghost" href="test.html?v=43#diagnostic-rl-report">Review Reading and Listening answers</a></div>';}
+  else if(DXREP&&DXREP!=='loading'&&DXTXT){body+=diagReport(DXREP,DXTXT);if(DXREP.rl)body+='<div class="act"><a class="ghost" href="test.html?v=44#diagnostic-rl-report">Review Reading and Listening answers</a></div>';}
   return stage(1,'done','Diagnostic','<b>'+doneWords(all,true)+'</b> · '+esc(day(ws.at||rl.at)),doneBadge(all,true),body+'</div>');
  }
  if(st==='Being marked'){
@@ -519,7 +510,7 @@ function diagReport(rep,T){
  +'<p><b>Recommended practice</b> '+(weak&&['Writing','Speaking'].includes(weak[1])?'Compare your response with the sample response, then try the task again.':'Try the practice test in Learn as you go mode and check why each answer works.')+'</p></div>';
  if(results.length)h+='<details class="mod"><summary>See task scores</summary>'+results.map(x=>'<div class="wk"><div class="wt"><b>'+esc(x[0])+'</b><span>'+esc(x[1])+' · '+x[2]+' of '+x[3]+'</span></div></div>').join('')+'</details>';
  if(mk.em||mk.ad){h+='<div class="dxw"><h3>Writing</h3>';
-  [['em',w.email],['ad',w.disc]].forEach(([k,t])=>{if(!mk[k])return;h+='<div class="task"><div class="wt"><b>'+esc(T[k].name)+'</b>'+of(mk[k].score,5)+'</div><p class="ask">'+prose(T[k].ask)+'</p>'+mine(t)+showFix(mk[k],t)+notes(mk[k].notes)+fold('Sample response',T[k].model)+'</div>'});
+  [['em',w.email],['ad',w.disc]].forEach(([k,t])=>{if(!mk[k])return;h+='<div class="task"><div class="wt"><b>'+esc(T[k].name)+'</b>'+of(mk[k].score,5)+'</div><p class="ask">'+prose(T[k].ask)+'</p>'+mine(t)+showFix(mk[k],t,null,true)+notes(mk[k].notes)+fold('Sample response',T[k].model)+'</div>'});
   h+='</div>';}
  if(mk.lr||mk.iv){h+='<div class="dxw"><h3>Speaking</h3>';
   const said=t=>String(t||'').trim()?prose(t):'<i>Nothing was recorded.</i>';
@@ -639,7 +630,7 @@ function wire(){
  const tgF=$('tgF');
  if(tgF)tgF.addEventListener('submit',e=>{e.preventDefault();busy(tgF,true);
   call('exams_me_save',{target:$('tgB').value,testday:$('tgD').value}).then(r=>{ME=r;editTarget=false;render()}).catch(err=>{busy(tgF,false);$('tgE').textContent=err.message||"That wasn't saved. Try again in a moment."})});
- document.querySelectorAll('[data-go]').forEach(b=>b.addEventListener('click',()=>{location.href='test.html?v=43#'+b.dataset.go}));
+ document.querySelectorAll('[data-go]').forEach(b=>b.addEventListener('click',()=>{location.href='test.html?v=44#'+b.dataset.go}));
  document.querySelectorAll('[data-rep]').forEach(b=>b.addEventListener('click',()=>openReport(b.dataset.rep)));
  document.querySelectorAll('[data-tg]').forEach(a=>a.addEventListener('click',e=>{e.preventDefault();editTarget=true;render()}));
 }

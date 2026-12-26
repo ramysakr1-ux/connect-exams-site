@@ -136,7 +136,7 @@ async function onePage(t,id,part,tick){
  $('one').innerHTML=(has.length?'<nav class="tabs" aria-label="Parts">'+has.map(k=>'<a href="#'+to+'/'+k+'"'+(k===p?' aria-current="page"':'')+'>'+NAME[k]+'</a>').join('')+'</nav>':'')
   +(p?'<p class="state" id="wait">Opening the answers…</p><div id="repbox"></div>':'<p class="state">No answers yet.</p>');
  if(!p)return;
- const kind=p==='ws'?'ws':'rl',[page,est]=await Promise.all([shell(t,kind),cxScoreFix.source()]),html=cxPieces.page(cxScoreFix.fixed(page,kind,est),{piece:p,view:true});if(tick!==drawn)return;
+ const kind=p==='ws'?'ws':'rl',[page,est]=await Promise.all([shell(t,kind),cxScoreFix.source()]),html=cxPieces.page(cxScoreFix.fixed(page,kind,est,true),{piece:p,view:true});if(tick!==drawn)return;
  const f=await mount(html,'rep');if(tick!==drawn){f.remove();return}
  f.title=NAME[p]+', '+(s?s.name:'')+', '+testOf(t).name;
  const doc=f.contentDocument,st=doc.createElement('style');
@@ -148,6 +148,7 @@ async function onePage(t,id,part,tick){
  for(let i=0;i<40&&!doc.querySelector('#sc-results.on');i++)await new Promise(r=>setTimeout(r,50));
  if(tick!==drawn)return;
  if(!doc.querySelector('#sc-results.on')){f.remove();throw new Error()}
+ doc.querySelectorAll('h1').forEach(h=>{if(h.textContent.trim()==='Your results')h.textContent='Your student’s results'});
  fit();$('wait').remove();f.classList.add('on');
 }
 /* the test's page follows light and dark, as in test.html */
