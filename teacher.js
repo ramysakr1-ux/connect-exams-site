@@ -57,6 +57,28 @@ const ASK=`(rec=>{
  const all=['upper','lower'].flatMap(stage=>{set({},Object.fromEntries(SEC.map(s=>[s.key,{stage}])));return rows()});
  return all.filter((r,i)=>all.findIndex(x=>x.id===r.id)===i);
 })`;
+/* THE TEXT BESIDE THE ANSWERS (26 Dec 2026), for the teacher only: the activities ask for it, and a student's report does not
+   print it. Under each Reading question, the passage, the notice or the paragraph with its gaps; above the email and the
+   post, the task. It is put at the end of the test's page as window.cxTexts and drawn from the test's own data, after the report. */
+const TEXTS=`(kind=>{
+ const box=(label,html,cls,open)=>{const d=document.createElement('details');d.className=cls;d.open=!!open;d.innerHTML='<summary>'+label+'</summary>'+html;return d};
+ if(kind==='ws'){
+  const put=(name,html)=>{const h=[...document.querySelectorAll('#sc-results h3')].find(x=>name.test(x.textContent)&&x.parentNode.querySelector('.mine'));if(h)h.after(box('The task',html,'cx-sample',true))};
+  const e=SW.email,d=SW.discussion,say=(n,x)=>'<p><b>'+esc(n)+':</b> '+esc(x)+'</p>';
+  put(/^Write an Email/,e.scenario+'<p><b>Write an email to '+esc(e.addressee)+'. In your email, do the following.</b></p><ol>'+e.bullets.map(b=>'<li>'+esc(b)+'</li>').join('')+'</ol>');
+  put(/Academic Discussion/,say(d.professorName,d.professorPost)+d.students.map(s=>say(s.name,s.text)).join(''));
+  return;
+ }
+ const text=(t,d)=>{
+  if(t==='cw'){const c=cw(d);return '<p>'+esc(c.first)+' '+c.parts.map(p=>typeof p==='string'?esc(p):esc(p.lead)+'<b style="white-space:nowrap">'+esc(p.item.shown)+' _'.repeat(p.item.miss)+'</b>'+esc(p.tail)).join('')+'</p>'}
+  const top='<h4>'+d.title+'</h4>',msg=m=>'<div class="msg"><span class="who">'+(m.from||m.author)+'</span><span class="what">'+m.text+'</span></div>';
+  if(t==='ac')return top+d.paras.map(p=>'<p>'+p+'</p>').join('');
+  return top+(d.subtype==='chain'?d.messages.map(msg).join(''):d.subtype==='post'?msg(d.post)+(d.post.comments||[]).map(msg).join(''):d.body);
+ };
+ const missed=[...document.querySelectorAll('#key .kc-no')],again=[...document.querySelectorAll('#cxWrong .kc-no')];
+ SEC.forEach(sec=>collect(sec).forEach(r=>{if(!/^(cw|dl|ac)$/.test(r.type))return;
+  const q=document.getElementById('k-'+r.id);[q,again[missed.indexOf(q)]].forEach(x=>{if(x)x.appendChild(box('The text',text(r.type,r.item),'said'))})}));
+})`;
 /* one: a student's id, when the test is read for that student alone (cxHome.solo) */
 function openTest(t,one){if(one){const k=t+'/'+one;return HELD[k]||(HELD[k]=call('exams_class_report',{test:t,student:one}).then(r=>({recs:r.students||[]})).catch(e=>{delete HELD[k];throw e}))}
  return HELD[t]||(HELD[t]=(async()=>{
@@ -141,7 +163,7 @@ async function onePage(t,id,part,tick){
  $('one').innerHTML=(has.length?'<nav class="tabs" aria-label="Parts">'+has.map(k=>'<a href="#'+to+'/'+k+'"'+(k===p?' aria-current="page"':'')+'>'+NAME[k]+'</a>').join('')+'</nav>':'')
   +(p?'<p class="state" id="wait">Opening the answers…</p><div id="repbox"></div>':'<p class="state">No answers yet.</p>');
  if(!p)return;
- const kind=p==='ws'?'ws':'rl',[page,est]=await Promise.all([shell(t,kind),cxScoreFix.source()]),html=cxPieces.page(cxScoreFix.fixed(page,kind,est,true),{piece:p,view:true});if(tick!==drawn)return;
+ const kind=p==='ws'?'ws':'rl',[page,est]=await Promise.all([shell(t,kind),cxScoreFix.source()]),drawnPage=cxPieces.page(cxScoreFix.fixed(page,kind,est,true),{piece:p,view:true}),end=drawnPage.lastIndexOf('</body>'),html=drawnPage.slice(0,end)+'<script>window.cxTexts='+TEXTS+'<\/script>'+drawnPage.slice(end);if(tick!==drawn)return;
  const f=await mount(html,'rep');if(tick!==drawn){f.remove();return}
  f.title=NAME[p]+', '+(s?s.name:'')+', '+testOf(t).name;
  const doc=f.contentDocument,names=window.cxStudentName,name=names&&s?names.first(s.name):'',st=doc.createElement('style');
@@ -155,6 +177,7 @@ async function onePage(t,id,part,tick){
  if(tick!==drawn)return;
  if(!doc.querySelector('#sc-results.on')){f.remove();throw new Error()}
  doc.querySelectorAll('h1').forEach(h=>{if(h.textContent.trim()==='Your results')h.textContent='Your student’s results'});
+ try{f.contentWindow.cxTexts(kind)}catch(e){console.warn('Connect exams: the texts were not put beside the answers.')}   /* the answers are there either way */
  if(name)names.heads(doc,name);   /* the student's first name, on this screen only (tests/student-name.js) */
  fit();$('wait').remove();f.classList.add('on');
 }
@@ -194,7 +217,9 @@ function refresh(){return call('exams_class',{home:true}).then(took)}
 /* drawn again with newer facts: the keyboard's place is kept */
 function again(){const at=document.activeElement,id=at&&at.id,to=at&&at.getAttribute('href'),h=at&&at.matches('h1');draw();$('main').classList.remove('fade');
  const x=id?$(id):to?document.querySelector('main a[href="'+CSS.escape(to)+'"]'):h?document.querySelector('h1'):null;if(x&&x!==document.activeElement){x.focus({preventScroll:true});if(x.id==='find')x.setSelectionRange(x.value.length,x.value.length)}}
-window.addEventListener('hashchange',e=>{was=(e.oldURL.split('#')[1]||'');removing=renaming=false;draw();scrollTo(0,0);const h=document.querySelector('h1');if(h)h.focus({preventScroll:true});
+let PLACE=0;   /* how far down My students was when a student was opened: coming back goes there, to the same student */
+window.addEventListener('hashchange',e=>{was=(e.oldURL.split('#')[1]||'');const to=location.hash.slice(1);if(!was)PLACE=/^s\//.test(to)?scrollY:0;removing=renaming=false;draw();
+ const card=!to&&/^s\//.test(was)&&document.querySelector('main a.st[href="'+CSS.escape('#'+was.split('/').slice(0,2).join('/'))+'"]'),h=card||document.querySelector('h1');scrollTo(0,card?PLACE:0);if(h)h.focus({preventScroll:true});
  const page=location.hash.slice(1);if(page&&page!=='group')return;
  const old=JSON.stringify(CLASS);refresh().then(()=>{if(location.hash.slice(1)===page&&!renaming&&!removing&&!$('ask').open&&!($('fn')&&$('fn').value)&&JSON.stringify(CLASS)!==old)again()}).catch(()=>{})});
 const busy=(box,on)=>box.querySelectorAll('button,input').forEach(x=>x.disabled=on);

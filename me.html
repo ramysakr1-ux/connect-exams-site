@@ -327,7 +327,8 @@ let ME=null,SEQ=0,openRep={d:location.hash==='#diagnostic'},editTarget=false,DAT
    on the page afterwards. Until the store has told, the teacher is given no target, no test day and no Diagnostic score.
    class.told comes from the store: false asks (the card), true shows the closed line, and an older store says nothing. */
 const SEES='sees your first name, your target, your test day, your four Diagnostic scores, and the tests and answers you do in ',SEES_NOT='Your teacher does not see your Diagnostic answers or the work you do outside ';
-const JOINING='If you join a teacher\u2019s class, your teacher '+SEES+'the class. '+SEES_NOT+'the class.',JOINED='Your teacher '+SEES+'this class. '+SEES_NOT+'this class.';
+const JOINING='If you join a teacher\u2019s class, your teacher '+SEES+'the class. '+SEES_NOT+'the class.',JOINED='Your teacher '+SEES+'this class. '+SEES_NOT+'this class.',
+ ASKING='Your teacher sees your first name, and the tests and answers you do in this class. When you choose OK, your teacher also sees your target, your test day and your four Diagnostic scores. '+SEES_NOT+'this class.';   /* true before OK, and after it */
 const canJoin=()=>!ME.class&&ME.role!=='teacher';
 /* THE TWO DATA BOXES (Ramy, 23 Dec 2026): once, the first time the page is opened; "Your data" at the foot of the page
    opens them again. DATA comes only from exams_me and exams_me_save; without it (an older store) nothing is asked. */
@@ -560,7 +561,7 @@ function render(){
  const buy=buyLine();
  const btn=(cls,act,txt,more)=>'<div class="act"><button class="'+cls+'" type="button" data-go="'+act+'">'+txt+'</button>'+(more||'')+'</div>';
  let h='<div class="hi"><div class="lab">Your TOEFL page</div><h1>'+(name?'Hello, <em>'+esc(name)+'.</em>':'Welcome.')+'</h1>'+(m.role==='teacher'?'<p class="cls"><a href="teacher.html" style="text-decoration:underline;text-underline-offset:4px">Back to my students</a></p>':'')+(m.class?'<p class="cls">'+esc(m.class.name)+(m.class.teacher?', with '+esc(m.class.teacher):'')+'</p>'+(m.class.told===true?'<details class="sees" id="sees"><summary>What your teacher sees</summary><p>'+JOINED+'</p></details>':''):'')+'</div>';
- if(m.class&&m.class.told===false)h+='<section class="tell" aria-labelledby="tellH"><h2 id="tellH">What your teacher sees</h2><p>'+JOINED+'</p><p class="err" id="tellE" role="alert"></p><button class="btn" type="button" id="tellOk">OK</button></section>';
+ if(m.class&&m.class.told===false)h+='<section class="tell" aria-labelledby="tellH"><h2 id="tellH">What your teacher sees</h2><p>'+ASKING+'</p><p class="err" id="tellE" role="alert"></p><button class="btn" type="button" id="tellOk">OK</button></section>';
  if(!name)h+='<div class="name"><label for="fn">What is your first name?</label><form id="nameF"><input class="field" id="fn" autocomplete="given-name" placeholder="First name" maxlength="40"><button class="dark" type="submit">Save</button></form><p class="err" id="nameE"></p></div>';
  if(codeFirst)h+=codeLink(' first');
  if(m.class)h+='<div class="sec"><h2>From your teacher</h2></div>'+(mine.length?'<div class="c">'+mine.map(id=>classTest(id,id===first)).join('')+'</div>':'<p class="s">Your teacher hasn’t given you a test yet.</p>');

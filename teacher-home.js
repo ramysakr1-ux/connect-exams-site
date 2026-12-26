@@ -14,7 +14,7 @@ const TITLE=document.title;
 
 /* ---- words ---- */
 /* {name} is the student's first name, escaped. A student who has not saved one is "this student" */
-const fill=(text,s,more)=>String(text).replace(/\{(\w+)\}/g,(m,k,at,all)=>k==='name'?(s.name?esc(s.name):/(^|[.!?:]\s+)$/.test(all.slice(0,at))?'This student':'this student'):more&&k in more?esc(more[k]):'');
+const fill=(text,s,more)=>String(text).replace(/\{(\w+)\}/g,(m,k,at,all)=>k==='name'?(s.name?esc(s.name):/(^\s*|[.!?:]\s+)$/.test(all.slice(0,at))?'This student':'this student'):more&&k in more?esc(more[k]):'');
 const title=s=>esc(s.name||'No name yet');
 const both=list=>list.length<3&&!list.some(x=>/ and /.test(x)&&list.length>1)?list.join(' and '):list.slice(0,-1).join(', ')+(list.length>1?', and ':'')+list[list.length-1];
 const three=list=>list.length<2?list.join(''):list.slice(0,-1).join(', ')+' and '+list[list.length-1];
@@ -23,6 +23,7 @@ const from=(keys,t)=>partsOf(keys)+' from '+testOf(t).name;
 const num=v=>v!=null&&v!==''&&isFinite(v)?Number(v):null;
 const band=r=>r&&!r.low&&EST.has(r.band)?Number(r.band):null;
 const figure=r=>r.low?EST.lowText():EST.text(r.band);
+const idle=w=>!w||w==='Not started'?'No work in your class yet':w;   /* a part done alone or in another class is not told, so "Not started" would be a guess */
 const lower=t=>t.charAt(0).toLowerCase()+t.slice(1);
 
 /* ---- days. A test day is a date with no time: it is read as year, month and day here, never through a time zone ---- */
@@ -61,6 +62,8 @@ const itemOf=n=>n.code?TN.items.find(x=>x.task===n.task&&x.code===n.code):n.type
 /* what to teach next, in one sentence, from what the store worked out (N) */
 function gap(s,n){
  const got=measured(s),tied=SKILLS.filter(k=>k===n.skill||(n.ties||[]).includes(k)),part=got.length<4?' of the skills with a result':'',one=tied.length<2;
+ /* "3.0 or lower" may be the same as a real 3.0, or already at a low target: then only the result itself is said */
+ if((skill(s,n.skill).now||{}).low&&(!one||(s.target&&num(s.target)<=EST.low)||got.some(k=>!tied.includes(k)&&band(skill(s,k).now)<=EST.low)))return three(tied)+', '+EST.lowText()+'.';
  if(s.target){if(tied.length===4)return 'All four skills are the same distance from the target.';
   return one?tied[0]+', the furthest from the target'+part+'.':three(tied)+' are the furthest from the target'+part+'.'}
  if(tied.length===4)return 'All four skills have the same score now.';
@@ -84,18 +87,18 @@ function card(s,twin){
  const four=SKILLS.map(k=>{const x=skill(s,k),r=x.now;return '<div><small aria-hidden="true">'+k+(r?'<b'+(r.low?' class="lo"':'')+'>'+figure(r)+'</b>':'<i>No result yet</i>')+'</small>'+line(k,x,s.told?s.target:'')+(help(r)?'<p class="how" aria-hidden="true">'+help(r)+'</p>':'')+'</div>'}).join('');
  const next=brief(s);
  return '<li data-find="'+esc(flat(s.name))+'"><a class="st" href="#s/'+encodeURIComponent(s.id)+'"><div><h2>'+title(s)+'</h2><p class="sub">'+(twin&&when(s.joined)?'Joined '+when(s.joined)+'<br>':'')
-  +(s.told?(s.target?'Target '+EST.text(s.target):'No target yet')+'<br>'+testDay(s):'Target and test day not shared yet')+'</p></div><div class="four">'+four+'</div>'+(next?'<div class="nx"><b>Teach next:</b> '+next+'</div>':'')+'</a></li>';
+  +(s.told?(s.target?'Target '+EST.text(s.target):'No target yet')+'<br>'+testDay(s):'Target and test day not shared yet')+'</p></div><div class="four">'+four+'</div>'+(next?'<div class="nx">'+(/^(code|type|gap)$/.test(s.next.why)?'<b>Teach next:</b> ':'')+next+'</div>':'')+'</a></li>';
 }
 function studentsPage(){
  const list=all(),n=list.length,names=list.map(s=>flat(s.name));
  let h=ME.name?'':'<form class="card name" id="meF" style="margin-bottom:22px"><label for="fn">What is your name? Your students will see it.</label><input class="field" id="fn" autocomplete="name" maxlength="40"><button class="btn" type="submit">Save</button><p class="err" id="meE" role="alert"></p></form>';
- h+='<div class="head"><div><h1 tabindex="-1">My <em>students</em></h1><p class="sub">'+(n?people(n)+(n>1?', each on their own plan':''):'No students yet.')+'</p></div>'+(n?link('add','Add a student','btn'):'')+'</div>';
+ h+='<div class="head"><div><h1 tabindex="-1">My <em>students</em></h1><p class="sub">'+(n?people(n)+'.':'No students yet.')+'</p></div><div class="acts">'+link('group','Tests for everyone','ghost')+(n?link('add','Add a student','btn'):'')+'</div></div>';
  if(!n)h+=adding();
  else{
   if(n>8)h+='<label class="find">Find a student<input class="field" id="find" type="search" autocomplete="off" value="'+esc(FIND)+'"></label><p class="sr" role="status" id="found"></p>';
   h+=key(list.some(s=>s.told&&s.target))+'<ul class="cards stack" id="cards">'+list.map((s,i)=>card(s,names.filter(x=>x===names[i]).length>1)).join('')+'</ul><p class="state" id="none" hidden>No student has that name.</p>';
  }
- return h+'<p class="more">'+link('group','Tests for everyone','link')+(ME.own?'<a class="link" href="me#own">Your own tests and reports</a>':'')+'</p>';
+ return h+(ME.own?'<p class="more"><a class="link" href="me#own">Your own tests and reports</a></p>':'');
 }
 function sift(say){
  const box=$('cards');if(!box)return;const q=flat(FIND),rows=[...box.children];
@@ -135,11 +138,12 @@ function stands(s){
  return '<h2>'+fill('Where {name} stands',s)+'</h2>'+key(s.told&&s.target)+SKILLS.map(k=>{
   const x=skill(s,k),r=x.now,n=band(r),a=band(x.start),t=s.told?num(s.target):null,notes=[];let left='';
   if(r&&t!=null){if(r.low)left=t>EST.low?'At least '+(t-EST.low)+' to go':'';else left=n===t?'<b class="ok">On target</b>':n>t?(n-t)+' above the target':(t-n)+' to go'}
+  if((x.start||{}).low)notes.push('Started '+EST.lowText());
   if(r&&!x.start)notes.push(r.from==='diagnostic'?'From the Diagnostic':'First result');
   if(a!=null&&n!=null&&n<a)notes.push((a-n)+' lower than the start');
   if(r&&r.low&&a!=null&&a>EST.low)notes.push('Lower than the start');
   if(help(r))notes.push(help(r));
-  return '<div class="scale"><b>'+k+'</b>'+line(k,x,s.told?s.target:'')+'<span class="left">'+(r?'<strong'+(r.low?' class="lo"':'')+'>'+figure(r)+'</strong>'+(left.startsWith('<')?left:'<span>'+left+'</span>'):'No result yet')+'</span>'+(notes.length?'<p class="note">'+notes.join('. ')+'</p>':'')+'</div>'}).join('');
+  return '<div class="scale"><b>'+k+'</b>'+line(k,x,s.told?s.target:'')+'<span class="left">'+(r?'<strong'+(r.low?' class="lo"':'')+'>'+figure(r)+'</strong> '+(left.startsWith('<')?left:'<span>'+left+'</span>'):'No result yet')+'</span>'+(notes.length?'<p class="note">'+notes.join('. ')+'</p>':'')+'</div>'}).join('');
 }
 
 /* the student's own words, the store's plain text: escaped here */
@@ -155,8 +159,10 @@ function quotes(s,n,d){
  return (n.task==='lr'?'<h3>'+label+'</h3>':'')+'<div class="ev" role="group" aria-label="'+label+'">'+q.map(x=>'<p>“'+esc(x.text)+'”</p>').join('')+'</div><p class="open">'
   +(tests.length===1?'<a class="link" href="'+to(tests[0])+'">Open these answers</a>':tests.map(t=>'<a class="link" href="'+to(t)+'">Open the answers from '+testOf(t).name+'</a>').join(''))+'</p>';
 }
+/* the test that shows whether the last lesson worked. Until it is given, it is the one on the button, whatever is taught next */
+const owed=d=>{const x=((d||{}).worked||[]).filter(workOf)[0],g=x&&x.give;return g&&!g.waiting&&testOf(g.test)?g:null};
 function lesson(s,d){
- const n=s.next||{},it=itemOf(n),task=TN.tasks[n.task]||{},p=t=>'<p>'+t+'</p>',g=n.give,given_=GAVE[s.id];
+ const n=s.next||{},it=itemOf(n),task=TN.tasks[n.task]||{},p=t=>'<p>'+t+'</p>',g=n.give,first=owed(d),given_=GAVE[s.id];
  const keys=g&&!g.waiting?g.skills||[]:[],more=keys.length?' Give '+partsOf(keys)+' to find out more.':'';
  const aside=((d||{}).worked||[]).some(x=>/^(none|few)$/.test(x.say)&&(TN.tasks[x.task]||{}).skill===n.skill);   /* a known problem, left aside until there are new answers */
  let h='<h2 tabindex="-1">For your next lesson</h2>',taught=false;
@@ -168,15 +174,18 @@ function lesson(s,d){
    +'<h3>Try this, '+it.minutes+' minutes</h3>'+p(fill(it.activity,s))
    +(n.code?'<p><button class="quiet" type="button" data-worked="1">We worked on this</button></p><p class="err" role="alert" id="workedE"></p>':'');
  }else if(n.why==='code'||n.why==='type')h+=p(brief(s));
- else if(n.why==='gap')h+=p(gap(s,n)+' '+(aside?'There are not enough new answers yet to say if the last lesson worked.':fill('There are not enough answers yet to say what is holding {name} back.',s))+more);
+ else if(n.why==='gap')h+=p(gap(s,n)+' '+(aside?'There are not enough new answers yet to say if the last lesson worked.':n.seen?'No one problem comes back often enough in the answers checked.':fill('There are not enough answers yet to say what is holding {name} back.',s))+more);
  else if(n.why==='missing')h+=p(missing(s)+more);
  else if(n.why==='nothing')h+=p('No results yet.'+(keys.length?fill(' Give {name} a first test.',s):'')+(s.told?fill(' {name} can also take the free Diagnostic.',s):''));
  const other='<a class="link" href="#s/'+encodeURIComponent(s.id)+'/give">Choose another test</a>';
  if(given_){
   const t=d&&(d.tests||[]).find(x=>x.test===given_.test),mine=given_.skills.filter(k=>t&&(t.skills[k]||{}).back);
   h+='<h3>'+fill('Then give {name}',s)+'</h3>'+p(cxPieces.whole(given_.test)?testOf(given_.test).name+'.':from(given_.skills,given_.test)+'.')+'<p id="gave" tabindex="-1"><b style="white-space:normal">'+fill('Given to {name} only, not to everyone.',s)+'</b></p><p class="err" role="alert" id="lessonE"></p><div class="acts">'+(mine.length?'<button class="ghost" type="button" data-undo="1">Take it back</button>':'')+other+'</div>';
+ }else if(first){
+  h+='<h3>'+fill('Give {name} this first',s)+'</h3>'+p((cxPieces.whole(first.test)?testOf(first.test).name+'. A mock is given whole':from(first.skills||[],first.test))+', to see if the last lesson worked.')
+   +'<p class="err" role="alert" id="lessonE"></p><div class="acts"><button class="btn" type="button" data-next="1">'+fill('Give {name} this test',s)+'</button>'+other+'</div>';
  }else if(g&&g.waiting&&testOf(g.waiting.test)){
-  const w=g.waiting;h+='<h3>Next test</h3>'+p('Already given: '+from([w.skill],w.test)+'. '+esc(w.state||'Not started')+'.')+'<div class="acts">'+other+'</div>';
+  const w=g.waiting;h+='<h3>Next test</h3>'+p('Already given: '+from([w.skill],w.test)+'. '+esc(idle(w.state))+'.')+'<div class="acts">'+other+'</div>';
  }else if(g&&testOf(g.test)){
   const why=taught?'to see if it worked':'to find out what to work on';
   h+='<h3>'+fill(taught?'Then give {name}':'Give {name}',s)+'</h3>'+p(cxPieces.whole(g.test)?testOf(g.test).name+'. A mock is given whole.':from(keys,g.test)+', '+why+'.')
@@ -198,20 +207,20 @@ function outcome(s,x){
  const it=workOf(x),task=TN.tasks[x.task]||{},m=x.since||{};if(!it)return '';
  const notes=(m.unsure?' '+answers(m.unsure,task)+(m.unsure===1?' is':' are')+' not counted, because the test was begun before the lesson.':'')+(m.marking?' New work is being marked.':'');
  if(x.say!=='none')return '<p>'+compared(x,it.short)+' '+(OFTEN[x.say]||'Too few answers to compare.')+notes+'</p>';
- return '<p>'+it.short+'. Not yet known.'+(m.unsure||m.marking?'':m.part?' The new '+task.many+' could not be counted.':fill(' {name} has no new '+task.many+' since '+when(x.at)+'.',s))+notes+'</p>';
+ return '<p>Not yet known.'+(m.unsure||m.marking?'':m.part?' The new '+task.many+' could not be counted.':fill(' {name} has no new '+task.many+' since '+when(x.at)+'.',s))+notes+'</p>';
 }
 function worked(s,d){
  const list=((d||{}).worked||[]).filter(workOf);if(!list.length)return '';
- const x=list[0],g=x.give,on=y=>'<span class="on">Worked on: '+when(y.at)+'</span>';
+ const x=list[0],g=x.give,on=y=>'<span class="on">Worked on: '+esc(lower(workOf(y).short))+', '+when(y.at)+'</span>';
  return '<h2 tabindex="-1">Did the lesson work?</h2>'+on(x)+outcome(s,x)
-  +(g&&g.waiting&&testOf(g.waiting.test)?'<p>Already given: '+from([g.waiting.skill],g.waiting.test)+'. '+esc(g.waiting.state||'Not started')+'.</p>':g&&testOf(g.test)?'<p>'+fill('To find out, give {name} ',s)+(cxPieces.whole(g.test)?testOf(g.test).name:from(g.skills||[],g.test))+'.</p>':'')
+  +(g&&g.waiting&&testOf(g.waiting.test)?'<p>Already given: '+from([g.waiting.skill],g.waiting.test)+'. '+esc(idle(g.waiting.state))+'.</p>':g&&testOf(g.test)?'<p>'+fill('To find out, give {name} ',s)+(cxPieces.whole(g.test)?testOf(g.test).name:from(g.skills||[],g.test))+'.</p>':'')
   +'<p class="err" role="alert" id="undoE"></p><button class="link" type="button" data-unwork="'+esc(x.at)+'" aria-label="Take back: We worked on this">Take it back</button>'
   +(list.length>1?'<details class="said"><summary>Earlier lessons</summary>'+list.slice(1).map(y=>'<div class="ear">'+on(y)+outcome(s,y)+'</div>').join('')+'</details>':'');
 }
 
 /* the newest work, and how it compares with the result before it. Only what the two results prove */
 function result(x){
- const r=x.r,a=x.prev,n=band(r),b=band(a);if(!r)return esc(x.state==='Done'?'Finished':x.state||'Not started');
+ const r=x.r,a=x.prev,n=band(r),b=band(a);if(!r)return esc(x.state==='Done'?'Finished':idle(x.state));
  const dx=a&&a.from==='diagnostic'?' in the Diagnostic':'';let t=figure(r);
  if(!a)t+=', first result';
  else if(n!=null&&b!=null)t+=n>b?', up from '+figure(a)+dx:n<b?', down from '+figure(a)+dx:dx?', the same as'+dx:', no change';
@@ -251,7 +260,7 @@ function keep(id){const n=NOTES[id];try{localStorage.setItem(keyOf(id),JSON.stri
 function letGo(id,text){const k=kept(id);if(k&&k.t===text)try{localStorage.removeItem(keyOf(id))}catch(e){}}
 function noteOf(id){
  if(NOTES[id])return NOTES[id];
- const k=kept(id),n=NOTES[id]={text:'',saved:null,at:'',known:false,saving:false,failed:false,clash:null,timer:0,seq:0,kept:true,sent:[]};
+ const k=kept(id),n=NOTES[id]={text:'',saved:null,at:'',known:false,saving:false,failed:false,clash:null,timer:0,last:0,seq:0,kept:true,sent:[]};
  if(k){n.text=k.t;n.at=k.was||'';n.sent=Array.isArray(k.sent)?k.sent:[];n.known=true;n.dirty=true}
  return n;
 }
@@ -259,7 +268,7 @@ function noteLine(id){const n=noteOf(id);
  return n.clash?'Not saved yet.':n.saving?'Saving':n.failed?(n.kept?'Not saved yet. Your words are kept in this browser.':'Not saved yet. Keep this page open.')+' <button class="link" type="button" data-save="1">Try again</button>':n.dirty?'':n.saved?'Saved':''}
 const counter=n=>n.text.length>=1800?n.text.length.toLocaleString('en-US')+' of 2,000 characters':'';
 function noteCard(s){const n=noteOf(s.id);
- return '<h2 id="notesH">Your notes</h2><p class="sub" id="notesP">Only you can see these.</p><textarea id="note" aria-labelledby="notesH" aria-describedby="notesP" maxlength="'+NOTE_MAX+'"'+(n.known?'':' disabled placeholder="Opening your notes…"')+'>'+esc(n.text)+'</textarea><div class="st-line"><span id="noteS" role="status">'+noteLine(s.id)+'</span><span id="noteC">'+counter(n)+'</span></div><div id="noteO">'+other(s.id)+'</div>'}
+ return '<h2 id="notesH">Your notes</h2><p class="sub" id="notesP">Your students never see these.</p><textarea id="note" aria-labelledby="notesH" aria-describedby="notesP" maxlength="'+NOTE_MAX+'"'+(n.known?'':' disabled placeholder="Opening your notes…"')+'>'+esc(n.text)+'</textarea><div class="st-line"><span id="noteS" role="status">'+noteLine(s.id)+'</span><span id="noteC">'+counter(n)+'</span></div><div id="noteO">'+other(s.id)+'</div>'}
 function other(id){const c=noteOf(id).clash;return c?'<div class="other"><h3>Your notes from another tab</h3><p>'+(c.t?esc(c.t):'The box was emptied.')+'</p><button class="ghost" type="button" data-mine="1">Save what is in the box</button></div>':''}
 function noteShow(id){if(!here(id,'')||!$('note'))return;const n=noteOf(id),box=$('note');
  if(n.known&&box.disabled){box.disabled=false;box.placeholder=''}
@@ -272,17 +281,17 @@ function noteCame(id,note,n){const m=noteOf(id),t=note&&note.t||'',at=note&&note
  if(m.dirty){if(same(t,m.text)){letGo(id,m.text);Object.assign(m,{dirty:false,failed:false,clash:null,saved:t,at,known:true})}}
  else Object.assign(m,{text:t,saved:t,at,known:true});
  noteShow(id)}
-function noteTyped(id,text){const n=noteOf(id);n.text=text;n.dirty=true;n.failed=false;keep(id);clearTimeout(n.timer);if(!n.clash)n.timer=setTimeout(()=>noteSave(id),2000);noteShow(id)}
+function noteTyped(id,text){const n=noteOf(id);n.text=text;n.dirty=true;n.failed=false;keep(id);clearTimeout(n.timer);if(!n.clash)n.timer=setTimeout(()=>noteSave(id),Math.max(2000,n.last+10000-Date.now()));noteShow(id)}
 function noteSave(id){const n=noteOf(id);clearTimeout(n.timer);if(!n.dirty||n.saving||n.clash||!n.known)return;
- const text=n.text;n.sent=n.sent.concat(text).slice(-4);n.saving=true;n.failed=false;keep(id);noteShow(id);
- call('exams_student_note',{id,note:text,was:n.at}).then(r=>{n.saving=false;n.seq=++SEQ;
+ const text=n.text;n.sent=n.sent.concat(text).slice(-4);n.saving=true;n.last=Date.now();n.failed=false;keep(id);noteShow(id);
+ call('exams_student_note',{id,note:text,was:n.at}).then(r=>{n.saving=false;n.seq=++SEQ;clearTimeout(n.timer);
   if(r&&r.conflict){
    const mine=n.sent.some(t=>same(r.note,t));n.at=r.at||'';
    if(same(r.note,n.text))done(r.at);
    else if(mine){n.sent=[];noteSave(id);return}
    else n.clash={t:r.note||'',at:r.at||''};
   }else done(r&&r.at);
-  noteShow(id);if(n.dirty&&!n.clash)noteSave(id);
+  noteShow(id);if(n.dirty&&!n.clash)n.timer=setTimeout(()=>noteSave(id),Math.max(2000,n.last+10000-Date.now()));
   function done(at){n.at=at||'';n.saved=text;n.sent=[];letGo(id,text);if(n.text===text)n.dirty=false;else keep(id)}
  }).catch(()=>{n.saving=false;n.failed=true;noteShow(id)});
 }
@@ -295,7 +304,7 @@ window.addEventListener('pageshow',e=>{if(e.persisted)Object.keys(NOTES).forEach
 
 /* ---- all of one student's tests ---- */
 const bandsOf=x=>{const b=x.bands||{},ks=SKILLS.filter(k=>EST.has(b[k]));return x.low&&!ks.length?EST.lowText():ks.length===1?EST.text(b[ks[0]]):ks.map(k=>k+' '+EST.text(b[k])).join(', ')};
-const word=x=>x.state==='Done'?[bandsOf(x)||'Finished',x.mode==='practice'?'Learn as you go':''].filter(Boolean).join('. '):x.state||'Not started';
+const word=x=>x.state==='Done'?[bandsOf(x)||'Finished',x.mode==='practice'?'Learn as you go':''].filter(Boolean).join('. '):idle(x.state);
 function testsPage(s,d){
  const id=encodeURIComponent(s.id),list=(d.tests||[]).filter(t=>testOf(t.test)).sort((a,b)=>String(b.at).localeCompare(String(a.at)));
  return link('s/'+id,fill('Back to {name}',s),'back')+head(fill('{name}’s tests',s),fill('{name} always sees the score. Turn on the answers and explanations when you are ready.',s),link('s/'+id+'/give','Give a test','btn'))
@@ -359,7 +368,7 @@ function draw(a,b,c){
  put(studentsPage());sift();
 }
 /* before another page is drawn */
-function leave(a){document.title=TITLE;if(a)FIND='';flush();if(a!=='s'||location.hash.slice(1).split('/')[1]!==encodeURIComponent(shown)){delete GAVE[shown];shown=''}}
+function leave(a){document.title=TITLE;if(/^(add|group|give)$/.test(a))FIND='';flush();if(a!=='s'||location.hash.slice(1).split('/')[1]!==encodeURIComponent(shown)){delete GAVE[shown];shown=''}}
 /* something was given or opened for everyone: what was read for one student is read again */
 function stale(){DET={}}
 
@@ -381,7 +390,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)r
  if(!s)return;
  if(b.dataset.save)noteSave(id);
  else if(b.dataset.mine){const n=noteOf(id);n.at=n.clash.at;n.clash=null;n.dirty=true;n.sent=[];$('note').focus();noteSave(id)}
- else if(b.dataset.next){const g=s.next.give,skills=g.skills||cxPieces.order;
+ else if(b.dataset.next){const g=owed(DET[id])||s.next.give,skills=g.skills||cxPieces.order;
   change(id,$('lesson'),$('lessonE'),'exams_student_give',{test:g.test,skills},()=>{GAVE[id]={test:g.test,skills};fresh(id);if(here(id,'')&&$('gave')){$('gave').focus({preventScroll:true})}})}
  else if(b.dataset.worked){const n=s.next;change(id,$('lesson'),$('workedE'),'exams_student_worked',{task:n.task,code:n.code},()=>{delete GAVE[id];fresh(id);say('Saved.');const h=here(id,'')&&$('did').querySelector('h2');if(h)h.focus()})}
  else if(b.dataset.unwork)change(id,$('did'),$('undoE'),'exams_student_worked',{back:b.dataset.unwork},()=>{fresh(id);say('Taken back.');const h=here(id,'')&&$('lesson').querySelector('h2');if(h)h.focus({preventScroll:true})});

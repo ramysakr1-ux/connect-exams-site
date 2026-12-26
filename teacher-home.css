@@ -47,7 +47,7 @@ h2:focus,p:focus{outline:none}
 /* one student */
 .pg{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:18px;align-items:start}
 .pg .stack{gap:14px}
-.scale{display:grid;grid-template-columns:86px minmax(0,1fr) 132px;gap:0 16px;align-items:center;padding:10px 0;border-top:1px solid var(--line)}
+.scale{display:grid;grid-template-columns:86px minmax(0,1fr) 150px;gap:0 16px;align-items:center;padding:10px 0;border-top:1px solid var(--line)}
 .scale>b{font-weight:600}
 .left{text-align:right;font-size:15px;color:var(--soft)}
 .left strong{font:400 25px/1 var(--serif);color:var(--ink);margin-right:7px;white-space:nowrap}
@@ -152,7 +152,7 @@ label.pick small{display:block;font-size:14px;color:var(--muted)}
  .sheet .scale{grid-template-columns:86px minmax(0,1fr) 214px;gap:0 16px;break-inside:avoid}.sheet .scale .tr{grid-column:auto;grid-row:auto}
  .sheet tr{break-inside:avoid}
  /* one page, A4 or Letter, with the most it can hold: 12 tests */
- .sheet{font-size:14px;line-height:1.35}.sheet .tr{height:30px;margin:-2px 0}.sheet .tr .t{height:34px;top:0}.sheet .note{font-size:12px;line-height:1.25}
+ .sheet{font-size:14px;line-height:1.35}.sheet .tr{height:30px;margin-top:-2px}.sheet .tr .t{height:26px;top:4px}.sheet .note{font-size:12px;line-height:1.25}
  .sheet h1{font-size:32px}.sheet h2{font-size:21px;margin:13px 0 2px}.sheet .top{padding-bottom:9px;margin-bottom:12px}.sheet .key{margin:7px 0 2px}
  .sheet .scale{padding:3px 0}.sheet :is(td,th){padding-top:2.5px;padding-bottom:2.5px;font-size:13px}.sheet .end{margin-top:13px;padding-top:7px}
 }
