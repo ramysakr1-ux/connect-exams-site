@@ -8,7 +8,7 @@
      heads(doc,name)   the labels of a report that is already on the screen
    Everything here is plain text. The page escapes it as it draws it, and heads() writes text, never HTML. */
 window.cxStudentName=(()=>{
-const TITLE=/^(mr|mrs|ms|miss|dr|prof|sir|student|teacher|the|test)$/i;
+const TITLE=/^(mr|mrs|ms|miss|mister|mx|dr|prof|sir|st|md|student|teacher|the|test)$/i;   /* "Md. Karim Rahman": Md is short for a name nobody is called by */
 /* letters first, then letters, marks, numbers, - and '. Anything else is odd. One Latin letter is an initial, not a name */
 function first(full){
  const n=String(full==null?'':full).trim().split(/\s+/)[0].replace(/\.$/,'');
@@ -29,9 +29,11 @@ const VERB=any(`is was has had does did can cannot could should will would may m
  adds agrees answers asks avoids changes closes compares completes connects covers describes develops does drops ends explains expresses fixes focuses follows handles includes introduces joins lacks links lists looks matches mentions misses mixes names offers opens organizes pauses pronounces provides relies repeats replies responds restates rushes seems skips sounds states stays stops stresses struggles suggests supports switches talks tends tries turns varies wants works`);
 const ADVERB=/^(also|often|sometimes|always|never|already|still|just|then|not|almost|even|only|now|both|\w+ly)$/i,NOT_ADVERB=/^(weekly|monthly|daily|yearly|family|assembly|supply)$/i;
 /* "the student union", "the student support office": the name of something else */
-const THING=any(`housing union unions center centers centre service services loan loans body life id ids card cards council government newspaper magazine club clubs discount discounts dorm dorms dormitory residence residences hostel lounge portal office offices handbook fee fees visa visas account accounts association organization organizations group groups society adviser advisor advisors ambassador ambassadors worker workers teacher teachers population community affairs health activities cafeteria parking ticket tickets tutor tutors job jobs employment success desk hall library leader leaders representative representatives members newsletter`);
-const PLACE=any('office offices center centers centre service services union team association portal lounge');
+const THING=any(`housing union unions center centers centre service services loan loans body life id ids card cards council government newspaper magazine club clubs discount discounts dorm dorms dormitory residence residences hostel lounge portal office offices handbook fee fees visa visas account accounts association organization organizations group groups society adviser advisor advisors ambassador ambassadors worker workers teacher teachers population community affairs health activities cafeteria parking ticket tickets tutor tutors job jobs employment success desk hall library leader leaders representative representatives members newsletter
+ history intern interns concert theater fair radio forum recital combo helper helpers volunteers workload landmarks`);
+const PLACE=any('desk office offices center centers centre service services union team association portal lounge');
 const OTHER=any('who whom whose that from next beside');   /* "the student who replied first": somebody else */
+const ANOTHER=/(?<!\bas )\b(?:an?|another|one|other|fellow|second) (?:\w+ )?student\b(?!['’\w-])/i;   /* once another student is in the story, a later "the student" may be that one */
 const NAMED=/^\s*(named|called)\s+[\p{Lu}\uE000]/u,IN_TEXT=/^\s*(interviewed|mentioned|described|pictured|quoted|shown|seen)\s+(in|by|on|above|below|earlier)\b/i;
 const COACH=/(?:^|[,;:.] |\b(?:and|then|or) )(have|help|let|make|watch)$/i;
 const ASK=/(?:^|[,;:.] |\b(?:and|then|or) )(ask|encourage|remind|tell|teach|show|give|push|invite|challenge|prompt|train|guide|advise|get|allow|offer)$/i;
@@ -48,6 +50,7 @@ const hide=t=>t.replace(QUOTED,(q,lead)=>{lead=lead||'';const n=q.length-lead.le
 
 /* 'this' student, 'thing', 'other' person, or 'doubt' */
 function which(before,own,after,nth){
+ if(nth&&ANOTHER.test(before))return 'doubt';
  const b=before.trimEnd(),[,gap,w1,w2]=/^(\s*)([\p{L}]+(?:['’]\p{L}+)?)?(?:\s+([\p{L}]+))?/u.exec(after),next=gap&&w1||'',end=!after.trim()||/^[.!?;:]/.test(after);
  if(THING.test(next)&&(!own||PLACE.test(next)||/^union$/i.test(next)))return 'thing';
  if(own)return DOUBT.test(b)&&!/\b(about|of|by|like|than|between|with)$/i.test(b)||(nth&&!FRESH.test(b))?'doubt':'this';
@@ -77,6 +80,7 @@ function words(text,name){
    n++;part+=mine.slice(at,x.index)+name+(x[1]||'');at=x.index+x[0].length;
   }
   out+=doubt?mine:part+mine.slice(at);
+  if(ANOTHER.test(s))somebody=true;
  }
  return out;
 }
