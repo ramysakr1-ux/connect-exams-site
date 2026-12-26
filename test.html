@@ -200,15 +200,14 @@ async function diagSend(d){
 $('keepGo').addEventListener('click',goOn);
 // Older private mock shells retain the previous release wording. Update copy only.
 function reviewCopy(html){
- // The words every test uses for marking and for when results come (Ramy, 19 Dec 2026: "AI scoring combined with
- // human expertise"; "typically released within 75 minutes, although some may take up to 24 hours"). The private
+ // The words every test uses for marking (Ramy, 26 Dec 2026) and for when results come (Ramy, 19 Dec 2026: "typically released within 75 minutes, although some may take up to 24 hours"). The private
  // shells keep the wording they were packed with, old or newer, so each of those is replaced here.
- const MARK="marking: AI scoring combined with human expertise.",
+ const MARK="Connect exams. Your recordings and writing are marked with AI.",
   SOON="Your results are typically released within 75 minutes, although some may take up to 24 hours. You will be notified by email once your results are available.",
   DONE="Writing and Speaking results are typically released within 75 minutes, although some may take up to 24 hours. You will be notified by email once your results are available.";
  return html
-  .replaceAll("AI-assisted marking and human examiner review.",MARK)
-  .replaceAll("AI-assisted marking. A human examiner reviews answers that need a closer look.",MARK)
+  .replaceAll("Connect exams for AI-assisted marking and human examiner review.",MARK)
+  .replaceAll("Connect exams for AI-assisted marking. A human examiner reviews answers that need a closer look.",MARK)
   .replaceAll("We’ll email you in about 75 minutes when your Writing and Speaking bands, feedback and sample responses are ready.",SOON)
   .replaceAll("We’ll email you when your results are ready, usually in about 75 minutes. If an answer needs review, we aim to finish within 24 hours of submission.",SOON)
   .replaceAll("Your Writing and Speaking results will be available in about 75 minutes. We’ll email you when they’re ready.",DONE)
