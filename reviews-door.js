@@ -25,7 +25,7 @@
   document.head.appendChild(css);
   var a = document.createElement('a');
   a.className = 'cx-reviews';
-  a.href = 'https://www.celtaconnect.com/exams/review';
+  a.href = '/reviews.html';   // inside this address, so the installed app shows no bar (26 Dec 2026)
   a.textContent = 'Reviews';
   actions.insertBefore(a, actions.firstChild);
 })();
