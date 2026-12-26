@@ -164,7 +164,8 @@ function lesson(s,d){
   taught=true;const problem=fill(it.problem,s,n),lr=n.task==='lr';
   if(n.why==='reached')h+='<h3>Still worth a lesson</h3>';
   h+=p(problem+(n.code?' '+(lr?'This happened':'This held them back most')+' in <b>'+n.n+' of '+n.of+'</b> '+esc(task.many)+(n.part?' checked':'')+'.':''))+quotes(s,n,d)
-   +'<h3>Try this, '+it.minutes+' minutes</h3>'+p(fill(it.activity,s));
+   +'<h3>Try this, '+it.minutes+' minutes</h3>'+p(fill(it.activity,s))
+   +(n.code?'<p><button class="quiet" type="button" data-worked="1">We worked on this</button></p><p class="err" role="alert" id="workedE"></p>':'');
  }else if(n.why==='code'||n.why==='type')h+=p(brief(s));
  else if(n.why==='gap')h+=p(gap(s,n)+' '+fill('There are not enough answers yet to say what is holding {name} back.',s)+more);
  else if(n.why==='missing')h+=p(missing(s)+more);
@@ -181,6 +182,30 @@ function lesson(s,d){
    +'<p class="err" role="alert" id="lessonE"></p><div class="acts"><button class="btn" type="button" data-next="1">'+fill('Give {name} this test',s)+'</button>'+other+'</div>';
  }else if(n.why)h+='<h3>Next test</h3>'+p('There is no new test left to suggest.')+'<div class="acts">'+other+'</div>';
  return h;
+}
+
+/* did the lesson work? The store counts the same kind of answer in tests begun after the teacher said "We worked on this", and
+   compares the two shares. Four numbers and one plain sentence: never a cause, never "fixed" */
+const OFTEN={less:'It happens less often.',same:'It happens as often as before.',more:'It happens more often.'};
+const workOf=x=>TN.items.find(i=>i.task===x.task&&i.code===x.code);
+const answers=(n,task)=>n+' '+(n===1?task.one:task.many);
+function compared(x,name){   /* for the page and for the sheet */
+ const m=x.since||{},task=TN.tasks[x.task];
+ return esc(name+': '+x.n+' of '+x.of+' '+task.many+' before the lesson, '+m.n+' of '+m.of+(m.part?' checked':'')+' since.');
+}
+function outcome(s,x){
+ const it=workOf(x),task=TN.tasks[x.task]||{},m=x.since||{};if(!it)return '';
+ const notes=(m.unsure?' '+answers(m.unsure,task)+(m.unsure===1?' is':' are')+' not counted, because the test was begun before the lesson.':'')+(m.marking?' New work is being marked.':'');
+ if(x.say!=='none')return '<p>'+compared(x,it.short)+' '+(OFTEN[x.say]||'Too few answers to compare.')+notes+'</p>';
+ return '<p>'+it.short+'. Not yet known.'+(m.unsure||m.marking?'':m.part?' The new '+task.many+' could not be counted.':fill(' {name} has no new '+task.many+' since '+when(x.at)+'.',s))+notes+'</p>';
+}
+function worked(s,d){
+ const list=((d||{}).worked||[]).filter(workOf);if(!list.length)return '';
+ const x=list[0],g=x.give,on=y=>'<span class="on">Worked on: '+when(y.at)+'</span>';
+ return '<h2 tabindex="-1">Did the lesson work?</h2>'+on(x)+outcome(s,x)
+  +(g&&g.waiting&&testOf(g.waiting.test)?'<p>Already given: '+from([g.waiting.skill],g.waiting.test)+'. '+esc(g.waiting.state||'Not started')+'.</p>':g&&testOf(g.test)?'<p>'+fill('To find out, give {name} ',s)+(cxPieces.whole(g.test)?testOf(g.test).name:from(g.skills||[],g.test))+'.</p>':'')
+  +'<p class="err" role="alert" id="undoE"></p><button class="link" type="button" data-unwork="'+esc(x.at)+'" aria-label="Take back: We worked on this">Take it back</button>'
+  +(list.length>1?'<details class="said"><summary>Earlier lessons</summary>'+list.slice(1).map(y=>'<div class="ear">'+on(y)+outcome(s,y)+'</div>').join('')+'</details>':'');
 }
 
 /* the newest work, and how it compares with the result before it. Only what the two results prove */
@@ -204,7 +229,7 @@ function studentPage(s){
  const day=testDay(s,true),sub=!s.told?'Target and test day not shared yet. '+fill('{name} will see a note about sharing on their own page.',s)
   :s.target?'Target '+EST.text(s.target)+' · '+day:fill('No target yet. {name} can add one on their own page.',s)+'<br>'+day;
  return link('','Back to my students','back')+head(title(s),(twin?'Joined '+twin+'<br>':'')+sub,link('s/'+id+'/sheet','Progress sheet to share','ghost'))
-  +'<div class="pg"><div class="stack"><section class="card" id="stands">'+stands(s)+'</section><section class="card" id="latest">'+latest(s,DET[s.id])+'</section></div><div class="stack"><section class="lesson" id="lesson">'+lesson(s,DET[s.id])+'</section><section class="card notes" id="notes">'+noteCard(s)+'</section></div></div>';
+  +'<div class="pg"><div class="stack"><section class="card" id="stands">'+stands(s)+'</section><section class="card did" id="did"'+(worked(s,DET[s.id])?'':' hidden')+'>'+worked(s,DET[s.id])+'</section><section class="card" id="latest">'+latest(s,DET[s.id])+'</section></div><div class="stack"><section class="lesson" id="lesson">'+lesson(s,DET[s.id])+'</section><section class="card notes" id="notes">'+noteCard(s)+'</section></div></div>';
 }
 /* new facts on the page without moving anybody: a part that is the same is left alone, and the keyboard's place is kept */
 function swap(id,html){
@@ -212,7 +237,7 @@ function swap(id,html){
  const at=document.activeElement,key=box.contains(at)?at.id?'#'+CSS.escape(at.id):at.getAttribute('href')?'[href="'+CSS.escape(at.getAttribute('href'))+'"]':[...at.attributes].filter(a=>/^data-/.test(a.name)).map(a=>'['+a.name+'="'+CSS.escape(a.value)+'"]').join('')||'h2':'';
  box.innerHTML=html;if(key){const to=box.querySelector(key)||box.querySelector('h2');if(to)to.focus({preventScroll:true})}
 }
-function fresh(id){const s=find(id);if(!s||!here(id,''))return;swap('stands',stands(s));swap('latest',latest(s,DET[id]));swap('lesson',lesson(s,DET[id]))}
+function fresh(id){const s=find(id);if(!s||!here(id,''))return;swap('stands',stands(s));const w=worked(s,DET[id]);$('did').hidden=!w;swap('did',w);swap('latest',latest(s,DET[id]));swap('lesson',lesson(s,DET[id]))}
 
 /* ---- your notes. The words are kept in this browser on every key, and let go only once the store has them ----
    N.at: the time of the store's note this page last knew. N.saved: the words the store has. N.sent: words that
@@ -288,16 +313,18 @@ function testsPage(s,d){
 /* ---- the progress sheet: the two answers already here, and nothing private: no note, answer, feedback or code ---- */
 function sheet(s,d){
  const src=r=>[r.from==='diagnostic'?'Diagnostic':testOf(r.from)?testOf(r.from).name:'',when(r.at),help(r)].filter(Boolean).join(', '),n=s.next||{},it=n.why==='code'||n.why==='type'?itemOf(n):null;
+ const did=((d.worked||[]).filter(workOf)[0]),tell=did&&(did.since||{}).of>=3&&/^(less|same)$/.test(did.say);
  const finished=[];(d.tests||[]).filter(t=>testOf(t.test)).forEach(t=>cxPieces.order.forEach(k=>{const x=(t.skills||{})[k];if(!x||x.state!=='Done'||!bandsOf(x))return;
   const seen=(d.latest||[]).find(l=>l.test===t.test&&PIECE[l.skill]===k&&l.r),at=x.done||(seen&&seen.at)||'';finished.push({name:testOf(t.test).name,part:NAME[k],at,score:bandsOf(x)+(x.mode==='practice'?'. Learn as you go':'')})}));
  finished.sort((a,b)=>String(b.at).localeCompare(String(a.at)));
  const about=s.told?[s.target?'Target '+EST.text(s.target):'',s.testday?testDay(s,true):''].filter(Boolean).join(' · '):'';
- return '<div class="noprint">'+link('s/'+encodeURIComponent(s.id),fill('Back to {name}',s),'back')+'<div class="acts" style="margin:0 0 18px"><button class="btn" type="button" id="print">Print or save as PDF</button></div></div>'
+ return '<div class="noprint">'+link('s/'+encodeURIComponent(s.id),fill('Back to {name}',s),'back')+'<div class="acts" style="margin:0 0 18px"><button class="btn" type="button" id="print">Print or save as PDF</button></div>'+(tell?'<label class="tick"><input type="checkbox" id="tell" checked>Show how the last lesson worked</label>':'')+'</div>'
   +'<article class="sheet"><div class="top"><span class="mk">'+MARK+'<span>Connect</span> Exams</span><span>'+(ME.name?'Prepared by '+esc(ME.name)+', ':'')+long(new Date(),true)+'</span></div><p style="margin:0">Progress sheet</p><h1 tabindex="-1">'+title(s)+'</h1>'+(about?'<p>'+about+'</p>':'')
   +key(s.told&&s.target)
   +SKILLS.map(k=>{const x=skill(s,k),f=[x.start?'Started <b>'+figure(x.start)+'</b>':'',x.now?'Now <b>'+figure(x.now)+'</b>':'No result yet',s.told&&s.target?'Target <b>'+EST.text(s.target)+'</b>':''].filter(Boolean).join(' &nbsp; ');
    const w=[x.start?'Started: '+src(x.start)+'.':'',x.now?'Now: '+src(x.now)+'.':''].filter(Boolean).join(' ');return '<div class="scale"><b>'+k+'</b>'+line(k,x,s.told?s.target:'')+'<span class="fig">'+f+'</span>'+(w?'<p class="note">'+w+'</p>':'')+'</div>'}).join('')
   +(finished.length?'<h2>Tests finished with this teacher</h2><table><thead><tr><th scope="col">Test</th><th scope="col">Part</th><th scope="col">Date</th><th scope="col">Score</th></tr></thead><tbody>'+finished.slice(0,12).map(r=>'<tr><td>'+r.name+'</td><td>'+r.part+'</td><td>'+when(r.at)+'</td><td>'+r.score+'</td></tr>').join('')+'</tbody></table>'+(finished.length>12?'<p>and '+(finished.length-12)+' more</p>':''):'')
+  +(tell?'<section id="told"><h2>Worked on in a lesson</h2><p>'+compared(did,workOf(did).short)+' '+OFTEN[did.say]+'</p></section>':'')
   +(it?'<h2>Working on next</h2><p>'+esc(n.skill)+'. '+esc(it.sheet)+'</p>':'')
   +'<p class="end">Scores are from Connect exams tests. They are not official TOEFL scores.</p></article>';
 }
@@ -345,6 +372,7 @@ document.addEventListener('input',e=>{
  if(e.target.id==='note')noteTyped(at(),e.target.value);
  if(e.target.id==='find'){FIND=e.target.value;sift(true)}
 });
+document.addEventListener('change',e=>{if(e.target.id==='tell')$('told').hidden=!e.target.checked});
 document.addEventListener('focusout',e=>{if(e.target.id==='note'&&shown)noteSave(shown)});
 document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const id=at(),s=find(id);
  if(b.id==='print'){print();return}
@@ -354,6 +382,8 @@ document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)r
  else if(b.dataset.mine){const n=noteOf(id);n.at=n.clash.at;n.clash=null;n.dirty=true;n.sent=[];$('note').focus();noteSave(id)}
  else if(b.dataset.next){const g=s.next.give,skills=g.skills||cxPieces.order;
   change(id,$('lesson'),$('lessonE'),'exams_student_give',{test:g.test,skills},()=>{GAVE[id]={test:g.test,skills};fresh(id);if(here(id,'')&&$('gave')){$('gave').focus({preventScroll:true})}})}
+ else if(b.dataset.worked){const n=s.next;change(id,$('lesson'),$('workedE'),'exams_student_worked',{task:n.task,code:n.code},()=>{delete GAVE[id];fresh(id);say('Saved.');const h=here(id,'')&&$('did').querySelector('h2');if(h)h.focus()})}
+ else if(b.dataset.unwork)change(id,$('did'),$('undoE'),'exams_student_worked',{back:b.dataset.unwork},()=>{fresh(id);say('Taken back.');const h=here(id,'')&&$('lesson').querySelector('h2');if(h)h.focus({preventScroll:true})});
  else if(b.dataset.undo){const g=GAVE[id];change(id,$('lesson'),$('lessonE'),'exams_student_back',{test:g.test,skills:g.skills},()=>{delete GAVE[id];fresh(id);say('Taken back.');const h=here(id,'')&&$('lesson').querySelector('h2');if(h)h.focus({preventScroll:true})})}
  else if(b.dataset.back||b.dataset.show){
   const box=b.closest('.tc'),t=box.dataset.test,row=b.closest('.tp'),err=row?row.querySelector('.err'):box.querySelector('[data-e]'),d=DET[id],back=b.dataset.back;
