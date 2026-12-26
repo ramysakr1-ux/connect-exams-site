@@ -137,7 +137,7 @@ label.pick small{display:block;font-size:14px;color:var(--muted)}
 }
 @media (max-width:600px){.bar .who{margin-left:auto}.bar .cx-install{order:3}}
 @media screen and (max-width:440px){.sheet .scale{grid-template-columns:minmax(0,1fr)}.sheet .scale .tr{grid-row:3}.sheet .fig{text-align:left}.sheet table,.sheet th{font-size:13px}.sheet table{table-layout:fixed}.sheet td{padding-right:4px}.sheet th:nth-child(3){width:28%}}
-@media (max-width:360px){.four{gap:12px 14px;align-items:end}.four small i{display:block;white-space:nowrap;text-align:left}.four small:has(i){display:block;min-height:0}.key{gap:6px 14px}.rowl li{gap:10px}}
+@media (max-width:360px){.four{gap:12px 14px;align-items:end}.four small i{display:block;white-space:nowrap;text-align:left}.four small:has(i,.lo){display:block;min-height:0}.four small b.lo{display:block;line-height:24px}.key{gap:6px 14px}.rowl li{gap:10px}}
 @media (forced-colors:active){
  .tr::before,.tr .g,.tr .n,.tr .t,.k2,.key .k3{forced-color-adjust:none}
 }
