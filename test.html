@@ -65,9 +65,13 @@ let KEY='';try{KEY=localStorage.getItem('cx-me')||''}catch(e){}
 let DEV='';function device(){if(DEV)return DEV;try{DEV=localStorage.getItem('cx-device')||''}catch(e){}
  if(!/^[a-f0-9]{32}$/.test(DEV)){const a=new Uint8Array(16);crypto.getRandomValues(a);DEV=Array.from(a,b=>b.toString(16).padStart(2,'0')).join('');try{localStorage.setItem('cx-device',DEV)}catch(e){}}
  return DEV}
-function call(op,body){
+/* THE NEWEST LINK OPENED IN THIS BROWSER IS THE ONE (26 Dec 2026). A new link opened in another tab becomes the link
+   in use, and the one this page loaded with stops working. So when the store says the link doesn't work, the key kept in
+   this browser is read again, and if it is another one the same call is sent once more with it. */
+function newerKey(){let k='';try{k=localStorage.getItem('cx-me')||''}catch(e){}if(!/^[a-f0-9]{64}$/.test(k)||k===KEY)return false;KEY=k;return true}
+function call(op,body,again){
  const opt={method:'POST',headers:{'Content-Type':'text/plain'},body:JSON.stringify(Object.assign({op,key:KEY,device:device()},body||{})),credentials:'omit',cache:'no-store',referrerPolicy:'no-referrer'};
- return fetch(CX_STORE,opt).then(r=>r.json()).then(j=>{if(j&&j.ok===true)return j.result;throw new Error(j&&j.error||'')});
+ return fetch(CX_STORE,opt).then(r=>r.json()).then(j=>{if(j&&j.ok===true)return j.result;if(!again&&/link doesn/.test(j&&j.error||'')&&newerKey())return call(op,body,true);throw new Error(j&&j.error||'')});
 }
 const say=t=>{$('state').innerHTML=t;$('state').hidden=false;$('load').hidden=true};
 const loading=t=>{$('loadT').textContent=t;$('load').classList.remove('out');$('load').hidden=false};

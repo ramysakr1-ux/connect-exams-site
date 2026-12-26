@@ -251,16 +251,25 @@ const CX_STORE=(/^(127\.0\.0\.1|localhost|[a-z0-9-]+\.localhost)$/.test(location
 const ARC='<svg class="arcbg" viewBox="0 0 120 120" fill="none" aria-hidden="true"><path d="M56.1 42.2 A 24 24 0 1 0 56.1 77.8" stroke="#c79a4b" stroke-width="12" stroke-linecap="round"/><path d="M96.1 42.2 A 24 24 0 1 0 96.1 77.8" stroke="#f3efe6" stroke-width="12" stroke-linecap="round"/></svg>';
 const $=id=>document.getElementById(id);
 const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-let KEY=(location.hash.match(/[a-f0-9]{64}/)||[])[0]||'';
-try{if(KEY)localStorage.setItem('cx-me',KEY);else KEY=localStorage.getItem('cx-me')||''}catch(e){}
+/* A LINK IS KEPT ONLY ONCE IT HAS OPENED THE PAGE (26 Dec 2026). The key in the address is tried first, and written to this
+   browser (keepKey) when the store has answered it. An older mail's link, which no longer works, must not replace the
+   working link this browser holds: the store then says the link doesn't work, and call() goes on with the one kept here. */
+const LINK=(location.hash.match(/[a-f0-9]{64}/)||[])[0]||'';
+let KEY=LINK;
+if(!KEY)try{KEY=localStorage.getItem('cx-me')||''}catch(e){}
+function keepKey(){if(KEY&&KEY===LINK)try{localStorage.setItem('cx-me',KEY)}catch(e){}}
+/* THE NEWEST LINK OPENED IN THIS BROWSER IS THE ONE (26 Dec 2026). A new link opened in another tab becomes the link
+   in use, and the one this page loaded with stops working. So when the store says the link doesn't work, the key kept in
+   this browser is read again, and if it is another one the same call is sent once more with it. */
+function newerKey(){let k='';try{k=localStorage.getItem('cx-me')||''}catch(e){}if(!/^[a-f0-9]{64}$/.test(k)||k===KEY)return false;KEY=k;return true}
 /* one browser per link (Ramy, 14 Dec 2026): this browser's own token, made once and kept; the store holds a link to the first browser that opens it */
 let DEV='';function device(){if(DEV)return DEV;try{DEV=localStorage.getItem('cx-device')||''}catch(e){}
  if(!/^[a-f0-9]{32}$/.test(DEV)){const a=new Uint8Array(16);crypto.getRandomValues(a);DEV=Array.from(a,b=>b.toString(16).padStart(2,'0')).join('');try{localStorage.setItem('cx-device',DEV)}catch(e){}}
  return DEV}
-function call(op,body){
+function call(op,body,again){
  const opt={method:'POST',headers:{'Content-Type':'text/plain'},body:JSON.stringify(Object.assign({op,key:KEY,device:device()},body||{})),credentials:'omit',cache:'no-store',referrerPolicy:'no-referrer'};
  if(window.AbortSignal&&AbortSignal.timeout)opt.signal=AbortSignal.timeout(25000);
- return fetch(CX_STORE,opt).then(r=>r.json()).then(j=>{if(j&&j.ok===true)return j.result;throw new Error(j&&j.error||'')});
+ return fetch(CX_STORE,opt).then(r=>r.json()).then(j=>{if(j&&j.ok===true)return j.result;if(!again&&/link doesn/.test(j&&j.error||'')&&newerKey())return call(op,body,true);throw new Error(j&&j.error||'')});
 }
 const NAMES={IELTS:'IELTS',TOEFL:'TOEFL iBT',PTE:'PTE Academic'};
 const day=iso=>{const d=new Date(iso);return isNaN(d)?'':d.toLocaleDateString('en-US',{month:'long',day:'numeric'})};
@@ -636,7 +645,7 @@ function wire(){
 }
 function fail(t){paint(()=>{$('main').innerHTML='<p class="state">'+t+'</p>'})}
 if(!KEY)fail('This link doesn\'t work. <a href="./#access">Get your link</a> on the home page.');
-else call('exams_me').then(r=>{took(r);if(DATA&&!DATA.known)dataBoxes();else render()}).catch(err=>{
+else call('exams_me').then(r=>{keepKey();took(r);if(DATA&&!DATA.known)dataBoxes();else render()}).catch(err=>{
  if(/another browser/.test(err.message||''))fail(esc(err.message).replace('the home page','<a href="./#access">the home page</a>'));
  else if(/link doesn/.test(err.message||''))fail('This link doesn\'t work. <a href="./#access">Get a new link</a> on the home page.');
  else fail('Your page didn\'t open. Check your connection and reload the page.');

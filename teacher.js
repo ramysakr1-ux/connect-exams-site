@@ -9,10 +9,14 @@ const CX_STORE=(LOCAL&&window.CX_STORE_TEST)||'https://script.google.com/macros/
 const $=id=>document.getElementById(id);
 const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 let KEY='',DEV='';try{KEY=localStorage.getItem('cx-me')||'';DEV=localStorage.getItem('cx-device')||''}catch(e){}
-function call(op,body){
+/* THE NEWEST LINK OPENED IN THIS BROWSER IS THE ONE (26 Dec 2026). A new link opened in another tab becomes the link
+   in use, and the one this page loaded with stops working. So when the store says the link doesn't work, the key kept in
+   this browser is read again, and if it is another one the same call is sent once more with it. */
+function newerKey(){let k='';try{k=localStorage.getItem('cx-me')||''}catch(e){}if(!/^[a-f0-9]{64}$/.test(k)||k===KEY)return false;KEY=k;return true}
+function call(op,body,again){
  return fetch(CX_STORE,{method:'POST',headers:{'Content-Type':'text/plain'},body:JSON.stringify(Object.assign({op,key:KEY,device:DEV},body||{})),credentials:'omit',cache:'no-store',referrerPolicy:'no-referrer'})
   .then(r=>r.json()).catch(()=>null)   /* no connection, or no answer that can be read: the page's own words, never the browser's */
-  .then(j=>{if(j&&j.ok===true)return j.result;throw new Error(j&&j.error||'')});
+  .then(j=>{if(j&&j.ok===true)return j.result;if(!again&&/link doesn/.test(j&&j.error||'')&&newerKey())return call(op,body,true);throw new Error(j&&j.error||'')});
 }
 const TESTS=Array.from({length:30},(_,i)=>{const n=i+1,mock=n%2===0;return {id:n===1?'practice':n===2?'mock':'t'+n,mock,name:(mock?'Full mock test ':'Practice test ')+n}});
 const testOf=id=>TESTS.find(t=>t.id===id);
