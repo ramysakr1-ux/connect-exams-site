@@ -34,8 +34,8 @@ h2:focus,p:focus{outline:none}
 .st h2{font-size:32px}
 .st .sub{font-size:15px;margin-top:4px}
 .four{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:20px;align-items:start}
-.four small{display:flex;justify-content:space-between;align-items:baseline;gap:6px;min-height:27px;font-size:14px;color:var(--muted);margin-bottom:-2px}
-.four small b{font:400 23px/1 var(--serif);color:var(--ink);white-space:nowrap}
+.four small{display:flex;justify-content:space-between;align-items:baseline;gap:6px;min-height:27px;line-height:27px;font-size:14px;color:var(--muted);margin-bottom:-2px}
+.four small b{font:400 23px/0 var(--serif);color:var(--ink);white-space:nowrap}
 .four small b.lo{font-size:18px}
 .four small i{font-style:normal;text-align:right}
 .four .how{font-size:13px;color:var(--muted);margin:0}

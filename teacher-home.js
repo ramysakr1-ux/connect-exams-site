@@ -158,16 +158,17 @@ function quotes(s,n,d){
 function lesson(s,d){
  const n=s.next||{},it=itemOf(n),task=TN.tasks[n.task]||{},p=t=>'<p>'+t+'</p>',g=n.give,given_=GAVE[s.id];
  const keys=g&&!g.waiting?g.skills||[]:[],more=keys.length?' Give '+partsOf(keys)+' to find out more.':'';
+ const aside=((d||{}).worked||[]).some(x=>/^(none|few)$/.test(x.say)&&(TN.tasks[x.task]||{}).skill===n.skill);   /* a known problem, left aside until there are new answers */
  let h='<h2 tabindex="-1">For your next lesson</h2>',taught=false;
  if(n.why==='reached')h+=p(reached(s));
  if(it&&(n.why==='code'||n.why==='type'||n.why==='reached')){
   taught=true;const problem=fill(it.problem,s,n),lr=n.task==='lr';
   if(n.why==='reached')h+='<h3>Still worth a lesson</h3>';
-  h+=p(problem+(n.code?' '+(lr?'This happened':'This held them back most')+' in <b>'+n.n+' of '+n.of+'</b> '+esc(task.many)+(n.part?' checked':'')+'.':''))+quotes(s,n,d)
+  h+=p(problem+(n.code?' '+(lr?'This happened':'This held them back most')+' in <b>'+n.n+' of '+n.of+'</b> '+esc(task.many)+(n.part?' checked':'')+'.':n.type&&n.part?' Not every test was counted.':''))+quotes(s,n,d)
    +'<h3>Try this, '+it.minutes+' minutes</h3>'+p(fill(it.activity,s))
    +(n.code?'<p><button class="quiet" type="button" data-worked="1">We worked on this</button></p><p class="err" role="alert" id="workedE"></p>':'');
  }else if(n.why==='code'||n.why==='type')h+=p(brief(s));
- else if(n.why==='gap')h+=p(gap(s,n)+' '+fill('There are not enough answers yet to say what is holding {name} back.',s)+more);
+ else if(n.why==='gap')h+=p(gap(s,n)+' '+(aside?'There are not enough new answers yet to say if the last lesson worked.':fill('There are not enough answers yet to say what is holding {name} back.',s))+more);
  else if(n.why==='missing')h+=p(missing(s)+more);
  else if(n.why==='nothing')h+=p('No results yet.'+(keys.length?fill(' Give {name} a first test.',s):'')+(s.told?fill(' {name} can also take the free Diagnostic.',s):''));
  const other='<a class="link" href="#s/'+encodeURIComponent(s.id)+'/give">Choose another test</a>';
