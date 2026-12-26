@@ -210,6 +210,12 @@ details.mod .mine{background:#f6f2ea}
 .held{background:var(--night);color:var(--cream);border-radius:12px;padding:13px 16px;margin:12px 0 0;font-size:15px;line-height:1.45}
 html[data-theme="dark"] .held{background:#243140}
 .sk .rt{font-size:13px;font-weight:600;color:var(--muted)}
+/* what a student's teacher sees (26 Dec 2026): a card until the student has read it, then a closed line under the class name */
+.sees{margin:8px 0 0;max-width:620px}.sees summary{width:fit-content;cursor:pointer;padding:4px 0;font-size:14px;color:var(--muted);text-decoration:underline;text-underline-offset:3px}.sees summary:focus-visible,.tell .btn:focus-visible,[data-rep]:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
+.sees p,.tell p{margin:6px 0 0;font-size:15px;line-height:1.5;color:var(--soft)}
+.tell{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:18px 20px;margin:20px 0 6px;max-width:620px}
+.code .join{font-size:14px;line-height:1.5;color:var(--soft);max-width:620px}
+.tell h2{font-size:17px;font-weight:600;margin:0}.tell .btn{margin-top:14px}
 /* one row for each part the teacher gave: its name, how it stands, and its own button */
 .pcs{list-style:none;margin:12px 0 0;padding:0}
 .pcs li{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.5fr) 160px;gap:6px 14px;align-items:center;min-height:62px;padding:9px 0;border-top:1px solid var(--line);font-size:15px}
@@ -226,7 +232,7 @@ html[data-theme="dark"] .held{background:#243140}
 @media (max-width:360px){.pcs li>a:last-child:not(.ps){grid-column:1/-1;grid-row:3;justify-self:start;margin-bottom:4px}.pcs li:has(>a) .ps{grid-column:1/-1}}
 /* Keep short lines together as the available width changes. */
 main :is(h1,h2,h3,p,li,summary,.s,.t,.wp,.q,.dx-line,.ghost,.btn,.dark,.wt b,.ch .r){text-wrap:balance}
-main :is(.mine,.notes li,.ask,.said li,.cx-coach p,.work p){text-wrap:pretty}
+main :is(.sees p,.tell p,.join,.mine,.notes li,.ask,.said li,.cx-coach p,.work p){text-wrap:pretty}
 main :is(.cx-coach,.work) p>b:first-child:has(+br){display:block}
 main :is(.cx-coach,.work) p>b:first-child+br{display:none}
 </style>
@@ -243,6 +249,8 @@ main :is(.cx-coach,.work) p>b:first-child+br{display:none}
    Speaking are marked by Connect and are usually ready in about 75 minutes, with a 24-hour review target ("Being marked" until then). Its report: the four bands
    and the overall (an estimate), where marks were lost task by task, and for Writing and Speaking her own words, the
    marker's notes and the model answer, folded. Never the per-question key.
+   THE REPORT IS CLOSED UNTIL IT IS ASKED FOR (26 Dec 2026): a finished Diagnostic shows its figure and four bands, and "See your
+   report" opens the rest, so the next test is near the top. me#diagnostic opens the page with that report open.
    ONE CODE (Ramy, 14 Dec 2026): one code box opens both the practice test and the full mock test.
    THE STUDENT'S PAGE (Ramy, 14 Dec 2026). Opened from the emailed link, exams.celtaconnect.com/me#<key>. The key is the
    only credential: it stays after the #, so it never reaches a server; it is kept in this browser (cx-me) so the tests and
@@ -314,7 +322,14 @@ const allText=(all,half)=>all.low?EST.lowText(all.band):EST.text(all.band,half);
 const doneWords=(all,rough)=>!all?'Done':'Done · '+(rough?'starting band ':'')+'<span class="nb">'+allText(all,rough?1:.5)+'</span>';   // HTML: the figure stays on one line
 const doneBadge=(all,rough)=>!all||all.low?'':'<div class="bd">'+esc(allText(all,rough?1:.5))+'</div>';
 const comparisonNote=cells=>/class="comparison">About /.test(cells)?'<p class="comparison-note">'+esc(EST.words.old)+'</p>':'';   // only under cells that print a figure out of 30 or 120 (the Diagnostic prints none)
-let ME=null,SEQ=0,openRep={},editTarget=false,DATA=null;
+let ME=null,SEQ=0,openRep={d:location.hash==='#diagnostic'},editTarget=false,DATA=null,TO=openRep.d?'d':'';   /* TO: where the next drawing goes to */
+/* WHAT A TEACHER SEES (26 Dec 2026). The student reads it before a class code is sent (told: true goes with the code), and it stays
+   on the page afterwards. Until the store has told, the teacher is given no target, no test day and no Diagnostic score.
+   class.told comes from the store: false asks (the card), true shows the closed line, and an older store says nothing. */
+const SEES='sees your first name, your target, your test day, your four Diagnostic scores, and the tests and answers you do in ',SEES_NOT='Your teacher does not see your Diagnostic answers or the work you do outside ';
+const JOINING='If you join a teacher\u2019s class, your teacher '+SEES+'the class. '+SEES_NOT+'the class.',JOINED='Your teacher '+SEES+'this class. '+SEES_NOT+'this class.',
+ ASKING='Your teacher sees your first name, and the tests and answers you do in this class. When you choose OK, your teacher also sees your target, your test day and your four Diagnostic scores. '+SEES_NOT+'this class.';   /* true before OK, and after it */
+const canJoin=()=>!ME.class&&ME.role!=='teacher';
 /* THE TWO DATA BOXES (Ramy, 23 Dec 2026): once, the first time the page is opened; "Your data" at the foot of the page
    opens them again. DATA comes only from exams_me and exams_me_save; without it (an older store) nothing is asked. */
 function took(r){ME=r;if(r&&r.data)DATA=r.data}
@@ -322,7 +337,7 @@ function dataBoxes(){
  const again=DATA.known;
  paint(()=>{$('main').innerHTML='<form class="data" id="dataF" novalidate><h1>'+(again?'Your data':'Before you start')+'</h1><div class="databox"><h2>Privacy and data protection</h2><label><input type="checkbox" id="dKnown"'+(again?' checked disabled':'')+'><span>I understand that my speaking is recorded and my writing is saved so that they can be marked. My personal data is confidential and will never be sold.</span></label><hr>'
   +'<h2>Anonymous data use</h2><label><input type="checkbox" id="dImp"'+(DATA.improve?' checked':'')+'><span>I agree that my anonymized responses may be used to develop and improve courses and assessments.</span></label><p>Optional</p><p>Choosing not to consent will not affect your access to courses, tests, or results.</p><hr>'
-  +'<details><summary>About your data</summary><p>We keep your answers and results confidential, and we never sell your data.</p><p>External processing services are used, but your name is never disclosed.</p><p>To have your recordings deleted, write to exams@celtaconnect.com.</p><p>You can change your choice on your page at any time.</p><p>If you’re under 18, a parent or guardian must agree to anonymous data use first.</p></details>'
+  +'<details><summary>About your data</summary><p>We keep your answers and results confidential, and we never sell your data.</p><p>'+JOINING+' Your teacher can also keep private notes and a list of what you worked on in your lessons, and can make a progress sheet with your scores to share with you or your parents.</p><p>External processing services are used, but your name is never disclosed.</p><p>To have your recordings, or a teacher\u2019s notes about you, deleted, write to exams@celtaconnect.com.</p><p>You can change your choice on your page at any time.</p><p>If you’re under 18, a parent or guardian must agree to anonymous data use first.</p></details>'
   +'<p class="err" id="dE" role="alert"></p><button class="btn" type="submit">'+(again?'Save':'Continue')+'</button>'+(again?'<button class="ghost" type="button" id="dBack">Back to your page</button>':'')+'</div></form>'
   +'<dialog class="datastop" id="dStop" aria-labelledby="dStopH"><h2 id="dStopH">Privacy and data protection</h2><p>You need to check this box to use your page.</p><button class="btn" type="button" id="dOk">OK</button></dialog>';
   if(again)$('dBack').addEventListener('click',render);
@@ -399,6 +414,7 @@ function report(which,t){
 }
 function openReport(which){
  openRep[which]=!openRep[which];
+ if(which==='d'){if(DXREP==='error')DXREP=null;render();return}   /* opened again after a failure: it is asked for again */
  if(openRep[which]&&!REPS[which]){REPS[which]='loading';
   call('exams_report',{test:which==='p'?'practice':which==='m'?'mock':which}).then(r=>{REPS[which]=r||{}}).catch(()=>{REPS[which]='error'}).then(render)}
  render();
@@ -406,9 +422,10 @@ function openReport(which){
 /* ---- a class (25 Dec 2026): the tests the teacher gave come first. While the teacher keeps the answers (held), a test
    shows its bands and one sentence; once they are open it is the same report as everybody's. ---- */
 const given=()=>ME.class?Object.keys(ME.class.tests||{}).filter(id=>ME[id]).sort((a,b)=>String(ME.class.tests[b].at).localeCompare(String(ME.class.tests[a].at))):[];
-/* A STUDENT IN A CLASS NEVER SEES BUY (26 Dec 2026): the teacher gives the class its tests, so a locked test says so. ME.class is
-   there only while the student is in a class; anybody else sees the Buy button as before. */
-const buyLine=()=>ME&&ME.class?'<div class="buy"><span class="soon">Your teacher gives your class its tests.</span></div>':'<div class="buy"><button class="dark" type="button" disabled>Buy this test</button><span class="soon">Buying opens soon.</span></div>';
+/* A STUDENT WITH A TEACHER NEVER SEES BUY (26 Dec 2026). Their page has only what the teacher gave them, the Diagnostic, tests their
+   own code opens and work they finished before: a test that is locked is not drawn. This line is left for a test they finished part
+   of and can no longer open. ME.class is there only while the student is in a class; anybody else sees Buy as before. */
+const buyLine=()=>ME&&ME.class?'<div class="buy"><span class="soon">Your teacher gives you your tests.</span></div>':'<div class="buy"><button class="dark" type="button" disabled>Buy this test</button><span class="soon">Buying opens soon.</span></div>';
 const inPieces=t=>!!(t&&t.skills&&Object.keys(t.skills).length);
 const pieces=t=>cxPieces.order.filter(k=>t.skills[k]);
 const toDo=t=>inPieces(t)?t.status!=='Locked'&&pieces(t).some(k=>!cxPieces.done(t.skills[k])):t.status==='Not started'||t.status==='In progress';
@@ -470,9 +487,12 @@ function diagStop(dx,isNow){
  if(/^Done/.test(st)){
   const all=overallOf(dx);
   let body='<div class="four">'+rough+'<div class="sk4">'+fiveCells(dx,1)+'</div>';
-  loadDiag();
-  if(DXREP==='error')body+='<p class="err">Your report didn\'t open. Try again in a moment.</p>';
+  body+='<div class="act"><button class="ghost" type="button" data-rep="d" aria-expanded="'+!!openRep.d+'">'+(openRep.d?'Hide':'See')+' your report</button></div>';
+  if(openRep.d)loadDiag();
+  if(!openRep.d){}
+  else if(DXREP==='error')body+='<p class="err">Your report didn\'t open. Try again in a moment.</p>';
   else if(DXREP&&DXREP!=='loading'&&DXTXT){body+=diagReport(DXREP,DXTXT);if(DXREP.rl)body+='<div class="act"><a class="ghost" href="test.html?v=44#diagnostic-rl-report">Review Reading and Listening answers</a></div>';}
+  else body+='<p class="dx-line" role="status">Opening your report\u2026</p>';
   return stage(1,'done','Diagnostic','<b>'+doneWords(all,true)+'</b> · '+esc(day(ws.at||rl.at)),doneBadge(all,true),body+'</div>');
  }
  if(st==='Being marked'){
@@ -525,7 +545,7 @@ function diagReport(rep,T){
 }
 function render(){
  const m=ME,name=m.name;SEQ=0;
- if(m.role==='teacher'&&location.hash!=='#own'){location.replace('teacher.html');return}
+ if(m.role==='teacher'&&!/^#(own|diagnostic)$/.test(location.hash)){location.replace('teacher.html');return}
  const mine=given(),first=mine.find(id=>toDo(m[id]));
  if(name){$('who').hidden=false;$('whoN').textContent=name;$('whoA').textContent=name.charAt(0).toUpperCase()}
  const pr=m.practice,mo=m.mock;
@@ -535,12 +555,13 @@ function render(){
  /* one code link, always there: a teacher code and a class code are typed here too, so it does not wait for a locked test (25 Dec 2026).
     At the top while every test is locked and there is no class, because a new teacher or class student needs it first; under the path for the rest. */
  const codeFirst=!m.class&&m.role!=='teacher'&&!Object.keys(m).some(id=>/^(practice|mock|t\d+)$/.test(id)&&m[id]&&m[id].status!=='Locked');
- const codeBox='<div class="code"><label for="cd">Have a code? Type it here.</label><form id="codeF"><input class="field" id="cd" placeholder="Your code" autocomplete="off" maxlength="40"><button class="dark" type="submit">Unlock</button></form><p class="err" id="codeE"></p></div>';
+ const codeBox='<div class="code"><label for="cd">Have a code? Type it here.</label><form id="codeF"><input class="field" id="cd" placeholder="Your code" autocomplete="off" maxlength="40"><button class="dark" type="submit">Unlock</button></form><p class="err" id="codeE"></p>'+(canJoin()?'<p class="soon join">'+JOINING+'</p>':'')+'</div>';
  const codeLink=cls=>'<div class="havecode'+cls+'"><a href="#" id="codeL">Have a code?</a><div id="codeW" hidden>'+codeBox+'</div></div>';
  /* PAYING OPENS THE TEST, NO CODE (Ramy, 15 Dec 2026): each locked test has its own Buy button; a code (a gift, a school) is a small link under the path */
  const buy=buyLine();
  const btn=(cls,act,txt,more)=>'<div class="act"><button class="'+cls+'" type="button" data-go="'+act+'">'+txt+'</button>'+(more||'')+'</div>';
- let h='<div class="hi"><div class="lab">Your TOEFL page</div><h1>'+(name?'Hello, <em>'+esc(name)+'.</em>':'Welcome.')+'</h1>'+(m.role==='teacher'?'<p class="cls"><a href="teacher.html" style="text-decoration:underline;text-underline-offset:4px">Back to your class</a></p>':'')+(m.class?'<p class="cls">'+esc(m.class.name)+(m.class.teacher?', with '+esc(m.class.teacher):'')+'</p>':'')+'</div>';
+ let h='<div class="hi"><div class="lab">Your TOEFL page</div><h1>'+(name?'Hello, <em>'+esc(name)+'.</em>':'Welcome.')+'</h1>'+(m.role==='teacher'?'<p class="cls"><a href="teacher.html" style="text-decoration:underline;text-underline-offset:4px">Back to my students</a></p>':'')+(m.class?'<p class="cls">'+esc(m.class.name)+(m.class.teacher?', with '+esc(m.class.teacher):'')+'</p>'+(m.class.told===true?'<details class="sees" id="sees"><summary>What your teacher sees</summary><p>'+JOINED+'</p></details>':''):'')+'</div>';
+ if(m.class&&m.class.told===false)h+='<section class="tell" aria-labelledby="tellH"><h2 id="tellH">What your teacher sees</h2><p>'+ASKING+'</p><p class="err" id="tellE" role="alert"></p><button class="btn" type="button" id="tellOk">OK</button></section>';
  if(!name)h+='<div class="name"><label for="fn">What is your first name?</label><form id="nameF"><input class="field" id="fn" autocomplete="given-name" placeholder="First name" maxlength="40"><button class="dark" type="submit">Save</button></form><p class="err" id="nameE"></p></div>';
  if(codeFirst)h+=codeLink(' first');
  if(m.class)h+='<div class="sec"><h2>From your teacher</h2></div>'+(mine.length?'<div class="c">'+mine.map(id=>classTest(id,id===first)).join('')+'</div>':'<p class="s">Your teacher hasn’t given you a test yet.</p>');
@@ -557,14 +578,14 @@ function render(){
   const rl=pr.parts.rl&&pr.parts.rl.band,ws=pr.parts.ws&&pr.parts.ws.band;
   const note=rl&&!ws?' · Reading and Listening done. Writing next.':(ws&&!rl?' · Writing and Speaking done. Reading next.':'');
   const go=pr.status==='In progress'?'Continue the practice test':'Start the practice test';
-  if(!pOpen)h+=stage(2,'','Practice test 1','<b>Locked</b>','',buy);
+  if(!pOpen)h+=m.class?'':stage(2,'','Practice test 1','<b>Locked</b>','',buy);
   else h+=stage(2,now==='p'?'now':'','Practice test 1','<b>'+esc(pr.status)+'</b>'+note,now==='p'?upnext:'','<div class="dx-line">Learn as you go with clues, pauses and replays, or choose Timed for advice after each section.</div>'+btn(now==='p'?'btn wide':'dark','practice',go,partButtons('p',pr.parts)));
  }
  /* the full mock test */
  if(mine.includes('mock')){}
  else if(past(mo))h+=classTest('mock',false,3);
  else if(!mOpen){
-  h+=stage(3,'','Full mock test 2','<b>Locked</b>','',buy);
+  h+=m.class?'':stage(3,'','Full mock test 2','<b>Locked</b>','',buy);
  }else if(mo.status==='Being marked'){h+=markingStage(3,'Full mock test 2','m',mo);
  }else if(mDone){
   h+=stage(3,'done','Full mock test 2','<b>'+doneWords(overallOf(mo))+'</b> · '+esc(day(lastAt(mo.parts))),doneBadge(overallOf(mo)),(openRep.m?'':'<div class="act"><button class="ghost" type="button" data-rep="m">See your report</button></div>')+report('m',mo));
@@ -580,7 +601,7 @@ function render(){
   const done=/^Done/.test(t.status),locked=t.status==='Locked',current=now===id;
   const status='<b>'+esc(t.status)+'</b>';
   if(t.status==='Being marked'){h+=markingStage(num,title,id,t);continue}
-  if(locked){h+=stage(num,'',title,status,'',buy);continue}
+  if(locked){if(!m.class)h+=stage(num,'',title,status,'',buy);continue}
   if(done){
    const show=openRep[id]?'':btn('ghost',id,'See your report').replace('data-go','data-rep');
    h+=stage(num,'done',title,'<b>'+doneWords(overallOf(t))+'</b> · '+esc(day(lastAt(t.parts))),doneBadge(overallOf(t)),show+report(id,t));
@@ -608,7 +629,10 @@ function render(){
   h+='<div class="ch"><div><div class="lab">Your test finder result</div><div class="r">'+esc(ns.join(' or '))+' suits you.</div><div class="d">'+esc(day(m.chooserOn))+'</div></div><a href="chooser.html">Use the test finder again</a></div>';
  }
  if(DATA)h+='<p class="dataline"><a href="#" id="dataL">Your data</a></p>';
- paint(()=>{$('main').innerHTML=h;wire();if(DATA)$('dataL').addEventListener('click',e=>{e.preventDefault();dataBoxes();scrollTo(0,0)})});
+ paint(()=>{const on=document.activeElement,rep=on&&on.dataset?on.dataset.rep:'';$('main').innerHTML=h;wire();
+  if(rep){const b=document.querySelector('[data-rep="'+rep+'"]');if(b)b.focus({preventScroll:true})}   /* the keyboard stays on the report's button */
+  if(TO==='d'){const b=document.querySelector('[data-rep="d"]');if(b&&m.class)b.closest('.stop').scrollIntoView()}else if(TO==='sees'&&$('sees'))$('sees').firstElementChild.focus({preventScroll:true});TO='';
+  if(DATA)$('dataL').addEventListener('click',e=>{e.preventDefault();dataBoxes();scrollTo(0,0)})});
 }
 /* a redraw fades (Ramy, 14 Dec 2026: "soft fades, never a cut"): a cross-fade where the browser has one, else a fade in */
 const still=()=>window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -626,7 +650,10 @@ function wire(){
  if(codeL)codeL.addEventListener('click',e=>{e.preventDefault();$('codeW').hidden=false;codeL.hidden=true;$('cd').focus()});
  const codeF=$('codeF');
  if(codeF)codeF.addEventListener('submit',e=>{e.preventDefault();const v=$('cd').value.trim();if(!v){$('codeE').textContent='Type your code.';return}
-  busy(codeF,true);call('exams_code',{code:v}).then(r=>{ME=r;render()}).catch(err=>{busy(codeF,false);$('codeE').textContent=err.message||"That didn't work. Try again in a moment."})});
+  busy(codeF,true);call('exams_code',canJoin()?{code:v,told:true}:{code:v}).then(r=>{ME=r;render()}).catch(err=>{busy(codeF,false);$('codeE').textContent=err.message||"That didn't work. Try again in a moment."})});
+ const tell=$('tellOk');
+ if(tell)tell.addEventListener('click',()=>{tell.disabled=true;$('tellE').textContent='';
+  call('exams_me_save',{told:true}).then(r=>{took(r);TO='sees';render()}).catch(err=>{tell.disabled=false;$('tellE').textContent=err.message||"That wasn't saved. Try again in a moment."})});
  const tgF=$('tgF');
  if(tgF)tgF.addEventListener('submit',e=>{e.preventDefault();busy(tgF,true);
   call('exams_me_save',{target:$('tgB').value,testday:$('tgD').value}).then(r=>{ME=r;editTarget=false;render()}).catch(err=>{busy(tgF,false);$('tgE').textContent=err.message||"That wasn't saved. Try again in a moment."})});
