@@ -406,7 +406,9 @@ function openReport(which){
 /* ---- a class (25 Dec 2026): the tests the teacher gave come first. While the teacher keeps the answers (held), a test
    shows its bands and one sentence; once they are open it is the same report as everybody's. ---- */
 const given=()=>ME.class?Object.keys(ME.class.tests||{}).filter(id=>ME[id]).sort((a,b)=>String(ME.class.tests[b].at).localeCompare(String(ME.class.tests[a].at))):[];
-const BUY='<div class="buy"><button class="dark" type="button" disabled>Buy this test</button><span class="soon">Buying opens soon.</span></div>';
+/* A STUDENT IN A CLASS NEVER SEES BUY (26 Dec 2026): the teacher gives the class its tests, so a locked test says so. ME.class is
+   there only while the student is in a class; anybody else sees the Buy button as before. */
+const buyLine=()=>ME&&ME.class?'<div class="buy"><span class="soon">Your teacher gives your class its tests.</span></div>':'<div class="buy"><button class="dark" type="button" disabled>Buy this test</button><span class="soon">Buying opens soon.</span></div>';
 const inPieces=t=>!!(t&&t.skills&&Object.keys(t.skills).length);
 const pieces=t=>cxPieces.order.filter(k=>t.skills[k]);
 const toDo=t=>inPieces(t)?t.status!=='Locked'&&pieces(t).some(k=>!cxPieces.done(t.skills[k])):t.status==='Not started'||t.status==='In progress';
@@ -428,7 +430,7 @@ function pieceTest(id,isNow,num,title,practice){
   (todo.some(k=>k!=='ws')&&!fin.some(k=>k!=='ws')?'<div class="dx-line">'+(practice?'Choose Learn as you go or Timed.':'Timed, in one sitting, without help.')+'</div>':'')
   +rows
   +(!practice&&todo.length?'<div class="act"><button class="'+(isNow?'btn wide':'dark')+'" type="button" data-go="'+id+'">'+(t.status==='In progress'?'Continue ':'Start ')+title.toLowerCase()+'</button></div>':'')+(marking.length?'<p class="dx-line">'+reviewTiming(t.parts&&t.parts.ws)+'</p>':'')
-  +(line?'<p class="held">'+line+'</p>':open.length&&!gone?'<div class="dx-line">You can see the answers and explanations.</div>':'')+comparisonNote(rows)+(gone?BUY:''));
+  +(line?'<p class="held">'+line+'</p>':open.length&&!gone?'<div class="dx-line">You can see the answers and explanations.</div>':'')+comparisonNote(rows)+(gone?buyLine():''));
 }
 function heldScore(t){
  const wsb=(t.parts.ws&&t.parts.ws.bands)||{},rl=rlOf(t),done=/^Done/.test(t.status),marked=t.status==='Being marked',score=(t.parts.rl&&t.parts.rl.score)||{};
@@ -449,7 +451,7 @@ function classTest(id,isNow,num){
   return stage(0,'done',title,on,big,'<div class="dx-line">You can see the answers and explanations.</div>'+(openRep[which]?'':'<div class="act"><button class="ghost" type="button" data-rep="'+which+'">See your report</button></div>')+report(which,t));
  }
  if(t.status==='Being marked')return t.held?stage(num,'',title,'<b>Being marked</b> · Reading and Listening complete','','<p class="dx-line">'+reviewTiming(t.parts.ws)+'</p>'+heldScore(t)):markingStage(0,title,which,t);
- if(t.status==='Locked')return stage(num,'',title,'<b>Locked</b> · Reading and Listening done','',heldScore(t)+(t.held?'':'<div class="act">'+partButtons(which,t.parts)+'</div>')+BUY);
+ if(t.status==='Locked')return stage(num,'',title,'<b>Locked</b> · Reading and Listening done','',heldScore(t)+(t.held?'':'<div class="act">'+partButtons(which,t.parts)+'</div>')+buyLine());
  const line=rl?'Reading and Listening done. Writing and Speaking next.':n%2?'Choose Learn as you go or Timed.':'Timed, in one sitting, without help.';
  return stage(0,isNow?'now':'',title,'<b>'+esc(t.status)+'</b>',isNow?'<span class="pill p-prog">Up next</span>':'','<div class="dx-line">'+line+'</div>'
   +'<div class="act"><button class="'+(isNow?'btn wide':'dark')+'" type="button" data-go="'+id+'">'+(t.status==='In progress'?'Continue ':'Start ')+title.toLowerCase()+'</button>'+partButtons(which,t.parts)+'</div>'+(rl&&t.held?heldScore(t):''));
@@ -536,7 +538,7 @@ function render(){
  const codeBox='<div class="code"><label for="cd">Have a code? Type it here.</label><form id="codeF"><input class="field" id="cd" placeholder="Your code" autocomplete="off" maxlength="40"><button class="dark" type="submit">Unlock</button></form><p class="err" id="codeE"></p></div>';
  const codeLink=cls=>'<div class="havecode'+cls+'"><a href="#" id="codeL">Have a code?</a><div id="codeW" hidden>'+codeBox+'</div></div>';
  /* PAYING OPENS THE TEST, NO CODE (Ramy, 15 Dec 2026): each locked test has its own Buy button; a code (a gift, a school) is a small link under the path */
- const buy=BUY;
+ const buy=buyLine();
  const btn=(cls,act,txt,more)=>'<div class="act"><button class="'+cls+'" type="button" data-go="'+act+'">'+txt+'</button>'+(more||'')+'</div>';
  let h='<div class="hi"><div class="lab">Your TOEFL page</div><h1>'+(name?'Hello, <em>'+esc(name)+'.</em>':'Welcome.')+'</h1>'+(m.role==='teacher'?'<p class="cls"><a href="teacher.html" style="text-decoration:underline;text-underline-offset:4px">Back to your class</a></p>':'')+(m.class?'<p class="cls">'+esc(m.class.name)+(m.class.teacher?', with '+esc(m.class.teacher):'')+'</p>':'')+'</div>';
  if(!name)h+='<div class="name"><label for="fn">What is your first name?</label><form id="nameF"><input class="field" id="fn" autocomplete="given-name" placeholder="First name" maxlength="40"><button class="dark" type="submit">Save</button></form><p class="err" id="nameE"></p></div>';
